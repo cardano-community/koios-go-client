@@ -16,7 +16,6 @@ import (
 func GetTokenAuthInfo(jwt string) (AuthInfo, error) {
 	auth, err := decodeJWT(jwt)
 	if err != nil {
-		fmt.Printf("Error decoding JWT: %v\n", err)
 		return AuthInfo{}, fmt.Errorf("%w: error decoding JWT %v", ErrAuth, err)
 	}
 	return *auth, nil
