@@ -189,6 +189,12 @@ func (c *Client) request(
 		// the buffered bytes back for callers that read the error themselves.
 		body, _ := ReadResponseBody(rsp)
 		rsp.Body = io.NopCloser(bytes.NewReader(body))
+		// The body is now plain; drop the headers describing the wire form so
+		// ReadResponseBody on the returned response does not decode it again.
+		rsp.Header.Del("Content-Encoding")
+		rsp.Header.Del("Content-Length")
+		rsp.ContentLength = int64(len(body))
+		rsp.Uncompressed = true
 		if res != nil {
 			res.applyError(body, rerr)
 		}
