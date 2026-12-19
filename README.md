@@ -270,6 +270,15 @@ v5 requires Go 1.27.5 or newer.
 - Error responses with a non-JSON body keep the HTTP status text as the message.
 - `AuthTierPublic` and `AuthTierFree` replace the misspelled `AutTierPublic` and `AutTierFree`
   (kept as deprecated aliases); all tier constants are now typed `AuthTier`.
+- `RateLimit(n)` now sustains n requests per second with a burst of n (it used to sustain
+  1 per second) and returns `ErrRateLimitRange` outside 1-255.
+- `GetBlockInfo`, `GetBlockTxs`, `GetDatumInfo` and `GetPoolInfo` return the error of the
+  underlying plural call, and `GetPoolInfo` returns `ErrNoData` for an empty result instead
+  of nil data without an error.
+- `Timeout` returns `ErrHTTPClientTimeoutSetting` for a zero or negative duration, and
+  `HTTPClient` works on a copy, so the `http.Client` you pass in is no longer modified.
+- Responses with `Content-Encoding: deflate` are decoded as zlib (falling back to raw flate),
+  and error responses are returned with the body already decoded and `Content-Encoding` removed.
 
 **Added**
 
