@@ -62,3 +62,26 @@ func TestWithOptionsTimeoutDoesNotAffectParent(t *testing.T) {
 	testutils.Equal(t, 7*time.Second, c.client.Timeout, "parent timeout")
 	testutils.Equal(t, time.Second, c2.client.Timeout, "derived timeout")
 }
+
+func TestTimeoutOption(t *testing.T) {
+	for _, d := range []time.Duration{0, -time.Second} {
+		_, err := New(Timeout(d))
+		testutils.Equal(t, ErrHTTPClientTimeoutSetting, err, "timeout %s", d)
+	}
+	c, err := New(Timeout(3 * time.Second))
+	if !testutils.NoError(t, err) {
+		t.FailNow()
+	}
+	testutils.Equal(t, 3*time.Second, c.client.Timeout)
+}
+
+func TestTimeoutDoesNotMutateUserClient(t *testing.T) {
+	user := &http.Client{Timeout: 7 * time.Second}
+	c, err := New(HTTPClient(user), Timeout(3*time.Second))
+	if !testutils.NoError(t, err) {
+		t.FailNow()
+	}
+	testutils.Equal(t, 3*time.Second, c.client.Timeout)
+	testutils.Equal(t, 7*time.Second, user.Timeout)
+	testutils.True(t, user.Transport == nil, "user transport must stay untouched")
+}

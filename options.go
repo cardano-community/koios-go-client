@@ -90,6 +90,9 @@ func HTTPClient(client *http.Client) Option {
 			if client.Timeout == 0 && c.client != nil && c.client.Timeout > 0 {
 				timeout = c.client.Timeout
 			}
+			// work on a shallow copy so the caller's client is never modified.
+			cp := *client
+			client = &cp
 			client.Timeout = timeout
 
 			if client.Timeout == 0 {
@@ -165,6 +168,9 @@ func Timeout(timeout time.Duration) Option {
 		apply: func(c *Client) error {
 			if c.client == nil {
 				return ErrHTTPClientNotSet
+			}
+			if timeout <= 0 {
+				return ErrHTTPClientTimeoutSetting
 			}
 			c.client.Timeout = timeout
 			return nil
