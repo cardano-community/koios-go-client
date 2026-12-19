@@ -355,5 +355,5 @@ func (h BlockHash) MarshalJSON() ([]byte, error) {
 	if len(h) == 0 {
 		return []byte("null"), nil
 	}
-	return []byte(fmt.Sprintf("%q", h)), nil
+	return json.Marshal(string(h))
 }

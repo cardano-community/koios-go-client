@@ -226,11 +226,12 @@ func (v DatumHash) String() string {
 	return string(v)
 }
 
-func (v *DatumHash) MarshalJSON() ([]byte, error) {
-	if len(v.String()) == 0 {
+// MarshalJSON encodes the hash as a JSON string, or null when empty.
+func (v DatumHash) MarshalJSON() ([]byte, error) {
+	if len(v) == 0 {
 		return []byte("null"), nil
 	}
-	return []byte(fmt.Sprintf(`"%s"`, v.String())), nil
+	return json.Marshal(string(v))
 }
 
 // GetNativeScriptList returns list of all existing native script hashes
