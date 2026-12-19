@@ -113,8 +113,8 @@ func main() {
   // 	koios.Host(koios.MainnetHost),
   // 	koios.APIVersion(koios.DefaultAPIVersion),
   // 	koios.Port(koios.DefaultPort),
-  // 	koios.Schema(koios.DefaultSchema),
-  // 	koios.HttpClient(koios.DefaultHttpClient),
+  // 	koios.Scheme(koios.DefaultScheme),
+  // 	koios.HTTPClient(nil),
   // ).
   api, err := koios.New()
   if err != nil {
@@ -155,11 +155,8 @@ func main() {
   servers := []string{
     koios.GuildHost,
     koios.PreviewHost,
-    koios.TestnetHost,
-    koios.MainnetHost,
     koios.PreProdHost,
     koios.MainnetHost,
-    koios.MainnetHostEU,
   }
 
   // Thanks to rate limit option requests will be made
@@ -171,9 +168,21 @@ func main() {
       // switching host by creating light clone of client
       // with new options
       client, err := api.WithOptions(koios.Host(host))
-      res, _ := client.GET(ctx, "/tip", nil)
+      if err != nil {
+        log.Println("Host: ", host, "error: ", err)
+        return
+      }
+      res, err := client.GET(ctx, "/tip", nil)
+      if err != nil {
+        log.Println("Host: ", host, "error: ", err)
+        return
+      }
       defer res.Body.Close()
-      body, _ := io.ReadAll(res.Body)
+      body, err := io.ReadAll(res.Body)
+      if err != nil {
+        log.Println("Host: ", host, "error: ", err)
+        return
+      }
       fmt.Println("Host: ", host)
       fmt.Println("Response: ", string(body))
     }(ctx, host)

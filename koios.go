@@ -41,7 +41,7 @@ const (
 	DefaultAPIVersion = "v1"
 	// DefaultPort default port used by api client.
 	DefaultPort uint16 = 443
-	// DefaultSchema default schema used by api client.
+	// DefaultScheme default scheme used by api client.
 	DefaultScheme = "https"
 	// DefaultRateLimit is default rate limit used by api client.
 	DefaultRateLimit int = 10 // https://api.koios.rest/#overview--limits
@@ -182,8 +182,8 @@ type (
 //	koios.Host(koios.MainnetHost),
 //	koios.APIVersion(koios.DefaultAPIVersion),
 //	koios.Port(koios.DefaultPort),
-//	koios.Schema(koios.DefaultSchema),
-//	koios.HttpClient(koios.DefaultHttpClient),
+//	koios.Scheme(koios.DefaultScheme),
+//	koios.HTTPClient(nil),
 //
 // ).
 func New(opts ...Option) (*Client, error) {
