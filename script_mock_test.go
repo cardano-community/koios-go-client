@@ -35,6 +35,21 @@ func TestMockGetScriptRedeemers(t *testing.T) {
 	mockJSONEq(t, "datum_value", r.DatumValue, `{"int": 666}`)
 }
 
+func TestMockGetScriptRedeemersNoSingleResult(t *testing.T) {
+	one := `{"script_hash": "` + string(mockScript) + `", "redeemers": []}`
+	for name, body := range map[string]string{
+		"empty": `[]`,
+		"many":  `[` + one + `,` + one + `]`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			client, _ := mockClientRaw(t, body)
+			res, err := client.GetScriptRedeemers(context.Background(), mockScript, nil)
+			testutils.ErrorIs(t, err, koios.ErrNoData)
+			testutils.Assert(t, res.Data == nil, "data must be nil on error")
+		})
+	}
+}
+
 func TestMockGetScriptInfo(t *testing.T) {
 	client, capture := mockClient(t, "script_info")
 	res, err := client.GetScriptInfo(context.Background(), []koios.ScriptHash{mockScript}, nil)

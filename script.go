@@ -265,6 +265,10 @@ func (c *Client) GetPlutusScripts(
 }
 
 // GetScriptRedeemers returns a list of all redeemers for a given script hash.
+//
+// Koios answers with exactly one entry for the requested script. Like
+// GetDatumInfo, it returns an error wrapping ErrNoData, and leaves Data nil,
+// when the response holds no entries or more than one.
 func (c *Client) GetScriptRedeemers(
 	ctx context.Context,
 	sh ScriptHash,
@@ -282,11 +286,13 @@ func (c *Client) GetScriptRedeemers(
 		return
 	}
 	r := []ScriptRedeemers{}
-	err = ReadAndUnmarshalResponse(rsp, &res.Response, &r)
-
-	if len(r) == 1 {
-		res.Data = &r[0]
+	if err = ReadAndUnmarshalResponse(rsp, &res.Response, &r); err != nil {
+		return
 	}
+	if len(r) != 1 {
+		return res, fmt.Errorf("%w: expected 1 redeemers entry for script %s, got %d", ErrNoData, sh, len(r))
+	}
+	res.Data = &r[0]
 	return
 }
 
