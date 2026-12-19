@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"math/bits"
 	"net/http"
 	"net/url"
 )
@@ -110,7 +111,12 @@ func (ro *RequestOptions) lock() error {
 	}
 	ro.locked = true
 	if ro.pageSize != PageSize || ro.page != 1 {
-		e := (ro.pageSize * ro.page) - 1
+		hi, end := bits.Mul(ro.pageSize, ro.page)
+		if hi != 0 {
+			ro.locked = false
+			return ErrInvalidPagination
+		}
+		e := end - 1
 		s := (e + 1) - ro.pageSize
 		ro.headers.Set("Range", fmt.Sprintf("%d-%d", s, e))
 	}
