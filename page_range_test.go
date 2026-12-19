@@ -6,10 +6,10 @@ package koios_test
 
 import (
 	"context"
-	"errors"
 	"testing"
 
 	koios "github.com/cardano-community/koios-go-client/v5"
+	"github.com/happy-sdk/happy/pkg/devel/testutils"
 )
 
 func TestZeroPageOrPageSizeIsRejected(t *testing.T) {
@@ -22,12 +22,8 @@ func TestZeroPageOrPageSizeIsRejected(t *testing.T) {
 			o := c.NewRequestOptions()
 			set(o)
 			_, err := c.GetTip(context.Background(), o)
-			if !errors.Is(err, koios.ErrInvalidPagination) {
-				t.Fatalf("got error %v, want ErrInvalidPagination", err)
-			}
-			if capture.Method != "" {
-				t.Fatalf("request was sent despite invalid pagination")
-			}
+			testutils.ErrorIs(t, err, koios.ErrInvalidPagination)
+			testutils.Equal(t, "", capture.Method, "request was sent despite invalid pagination")
 		})
 	}
 }

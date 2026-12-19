@@ -6,11 +6,11 @@ package koios_test
 
 import (
 	"encoding/json"
-	"errors"
 	"strconv"
 	"testing"
 
 	koios "github.com/cardano-community/koios-go-client/v5"
+	"github.com/happy-sdk/happy/pkg/devel/testutils"
 )
 
 func TestSlotUnmarshalJSONBounds(t *testing.T) {
@@ -27,12 +27,8 @@ func TestSlotUnmarshalJSONBounds(t *testing.T) {
 			}
 			t.Run(raw, func(t *testing.T) {
 				var slot koios.Slot
-				if err := json.Unmarshal([]byte(raw), &slot); err != nil {
-					t.Fatal(err)
-				}
-				if slot != koios.Slot(value) {
-					t.Fatalf("slot = %d, want %d", slot, value)
-				}
+				mockNoErr(t, json.Unmarshal([]byte(raw), &slot))
+				testutils.Equal(t, koios.Slot(value), slot, "slot")
 			})
 		}
 		raw := overflow
@@ -41,33 +37,21 @@ func TestSlotUnmarshalJSONBounds(t *testing.T) {
 		}
 		t.Run(raw, func(t *testing.T) {
 			slot := koios.Slot(42)
-			if err := json.Unmarshal([]byte(raw), &slot); !errors.Is(err, strconv.ErrRange) {
-				t.Fatalf("overflow error = %v, want %v", err, strconv.ErrRange)
-			}
-			if slot != 42 {
-				t.Fatalf("overflow changed slot to %d", slot)
-			}
+			testutils.ErrorIs(t, json.Unmarshal([]byte(raw), &slot), strconv.ErrRange, "overflow error")
+			testutils.Equal(t, koios.Slot(42), slot, "overflow changed slot")
 		})
 	}
 }
 
 func TestSlotUnmarshalJSONNullAndEmpty(t *testing.T) {
 	slot := koios.Slot(42)
-	if err := json.Unmarshal([]byte(`null`), &slot); err != nil {
-		t.Fatal(err)
-	}
-	if slot != 42 {
-		t.Fatalf("null changed slot to %d", slot)
-	}
+	mockNoErr(t, json.Unmarshal([]byte(`null`), &slot))
+	testutils.Equal(t, koios.Slot(42), slot, "null changed slot")
 	for _, raw := range []string{`""`, `"null"`} {
 		t.Run(raw, func(t *testing.T) {
 			slot := koios.Slot(42)
-			if err := json.Unmarshal([]byte(raw), &slot); err == nil {
-				t.Fatal("expected error")
-			}
-			if slot != 42 {
-				t.Fatalf("slot changed to %d", slot)
-			}
+			testutils.Error(t, json.Unmarshal([]byte(raw), &slot), "expected error")
+			testutils.Equal(t, koios.Slot(42), slot, "slot changed")
 		})
 	}
 }

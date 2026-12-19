@@ -9,28 +9,24 @@ import (
 	"testing"
 
 	"github.com/cardano-community/koios-go-client/v5"
+	"github.com/happy-sdk/happy/pkg/devel/testutils"
 )
 
 func TestTimestampUnmarshalJSON(t *testing.T) {
 	for _, in := range []string{`1700000000`, `"1700000000"`} {
 		var ts koios.Timestamp
-		if err := json.Unmarshal([]byte(in), &ts); err != nil {
-			t.Fatalf("%s: unexpected error: %v", in, err)
+		if !testutils.NoError(t, json.Unmarshal([]byte(in), &ts), "%s: unexpected error", in) {
+			t.FailNow()
 		}
-		if ts.Unix() != 1700000000 {
-			t.Errorf("%s: got %d", in, ts.Unix())
-		}
+		testutils.Equal(t, int64(1700000000), ts.Unix(), in)
 	}
 
 	var ts koios.Timestamp
-	if err := json.Unmarshal([]byte(`null`), &ts); err != nil || !ts.IsZero() {
-		t.Errorf("null: err=%v zero=%v", err, ts.IsZero())
-	}
+	testutils.NoError(t, json.Unmarshal([]byte(`null`), &ts), "null")
+	testutils.True(t, ts.IsZero(), "null: want zero timestamp")
 
 	for _, in := range []string{`1700000000.5`, `"abc"`, `""`, `true`, `99999999999999999999`} {
 		var ts koios.Timestamp
-		if err := json.Unmarshal([]byte(in), &ts); err == nil {
-			t.Errorf("%s: expected error", in)
-		}
+		testutils.Error(t, json.Unmarshal([]byte(in), &ts), "%s: expected error", in)
 	}
 }

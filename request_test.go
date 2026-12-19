@@ -7,8 +7,9 @@ package koios
 import (
 	"net/http"
 	"net/url"
-	"reflect"
 	"testing"
+
+	"github.com/happy-sdk/happy/pkg/devel/testutils"
 )
 
 func newTestOptions() *RequestOptions {
@@ -28,32 +29,20 @@ func TestRequestOptionsCloneIsIndependent(t *testing.T) {
 	d := o.Clone()
 	d.QueryAdd("b", "leak")
 
-	if want := (url.Values{"a": {"1"}}); !reflect.DeepEqual(o.query, want) {
-		t.Fatalf("original query changed: %v", o.query)
-	}
-	if want := (url.Values{"a": {"1", "2"}, "b": {"x"}}); !reflect.DeepEqual(c.query, want) {
-		t.Fatalf("clone query: %v", c.query)
-	}
-	if got := o.headers.Values("X-A"); !reflect.DeepEqual(got, []string{"1"}) {
-		t.Fatalf("original headers changed: %v", got)
-	}
+	testutils.EqualAny(t, url.Values{"a": {"1"}}, o.query, "original query changed")
+	testutils.EqualAny(t, url.Values{"a": {"1", "2"}, "b": {"x"}}, c.query, "clone query")
+	testutils.EqualAny(t, []string{"1"}, o.headers.Values("X-A"), "original headers changed")
 
 	// and the other way round
 	o.QueryAdd("a", "3")
-	if got := d.query["a"]; !reflect.DeepEqual(got, []string{"1"}) {
-		t.Fatalf("clone changed by original: %v", got)
-	}
+	testutils.EqualAny(t, []string{"1"}, d.query["a"], "clone changed by original")
 }
 
 func TestRequestOptionsApplyKeepsAllValues(t *testing.T) {
 	o := newTestOptions()
 	o.QuerySet("k", "old")
 	o.QueryApply(url.Values{"k": {"a", "b"}})
-	if got := o.query["k"]; !reflect.DeepEqual(got, []string{"a", "b"}) {
-		t.Fatalf("query: %v", got)
-	}
+	testutils.EqualAny(t, []string{"a", "b"}, o.query["k"], "query")
 	o.HeaderApply(http.Header{"X-K": {"a", "b"}})
-	if got := o.headers.Values("X-K"); !reflect.DeepEqual(got, []string{"a", "b"}) {
-		t.Fatalf("headers: %v", got)
-	}
+	testutils.EqualAny(t, []string{"a", "b"}, o.headers.Values("X-K"), "headers")
 }

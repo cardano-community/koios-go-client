@@ -12,6 +12,8 @@ import (
 	"strconv"
 	"testing"
 	"time"
+
+	"github.com/happy-sdk/happy/pkg/devel/testutils"
 )
 
 func TestWithOptionsKeepsAuth(t *testing.T) {
@@ -26,43 +28,37 @@ func TestWithOptionsKeepsAuth(t *testing.T) {
 	port, _ := strconv.ParseUint(u.Port(), 10, 16)
 
 	c, err := New(Host(u.Hostname()), Port(uint16(port)), Scheme("http"))
-	if err != nil {
-		t.Fatal(err)
+	if !testutils.NoError(t, err) {
+		t.FailNow()
 	}
-	if err := c.SetAuth("eyJhbGciOiJIUzI1NiJ9.eyJ0aWVyIjoxLCJwcm9qSUQiOiJ4In0.c2ln"); err != nil {
-		t.Fatal(err)
+	if !testutils.NoError(t, c.SetAuth("eyJhbGciOiJIUzI1NiJ9.eyJ0aWVyIjoxLCJwcm9qSUQiOiJ4In0.c2ln")) {
+		t.FailNow()
 	}
 	c2, err := c.WithOptions(EnableRequestsStats(true))
-	if err != nil {
-		t.Fatal(err)
+	if !testutils.NoError(t, err) {
+		t.FailNow()
 	}
-	if c2.auth == nil || c2.auth.ProjID != "x" {
-		t.Fatalf("derived client lost auth: %+v", c2.auth)
+	if !testutils.Assert(t, c2.auth != nil && c2.auth.ProjID == "x", "derived client lost auth: %+v", c2.auth) {
+		t.FailNow()
 	}
-	if c2.auth == c.auth {
-		t.Fatal("auth pointer is shared with parent")
+	testutils.True(t, c2.auth != c.auth, "auth pointer is shared with parent")
+	_, err = c2.GetTip(context.Background(), nil)
+	if !testutils.NoError(t, err) {
+		t.FailNow()
 	}
-	if _, err := c2.GetTip(context.Background(), nil); err != nil {
-		t.Fatal(err)
-	}
-	if want := "Bearer " + c2.auth.token; got != want || c2.auth.token == "" {
-		t.Fatalf("Authorization = %q, want %q", got, want)
-	}
+	testutils.NotEqual(t, "", c2.auth.token, "token is empty")
+	testutils.Equal(t, "Bearer "+c2.auth.token, got, "Authorization")
 }
 
 func TestWithOptionsTimeoutDoesNotAffectParent(t *testing.T) {
 	c, err := New(Timeout(7 * time.Second))
-	if err != nil {
-		t.Fatal(err)
+	if !testutils.NoError(t, err) {
+		t.FailNow()
 	}
 	c2, err := c.WithOptions(Timeout(time.Second))
-	if err != nil {
-		t.Fatal(err)
+	if !testutils.NoError(t, err) {
+		t.FailNow()
 	}
-	if c.client.Timeout != 7*time.Second {
-		t.Fatalf("parent timeout changed to %v", c.client.Timeout)
-	}
-	if c2.client.Timeout != time.Second {
-		t.Fatalf("derived timeout = %v", c2.client.Timeout)
-	}
+	testutils.Equal(t, 7*time.Second, c.client.Timeout, "parent timeout")
+	testutils.Equal(t, time.Second, c2.client.Timeout, "derived timeout")
 }

@@ -14,11 +14,12 @@ import (
 	"testing"
 
 	"github.com/cardano-community/koios-go-client/v5"
+	"github.com/happy-sdk/happy/pkg/devel/testutils"
 )
 
 func TestVersionAndUserAgent(t *testing.T) {
-	if koios.Version() == "" {
-		t.Fatal("koios.Version() is empty")
+	if !testutils.NotEqual(t, "", koios.Version(), "koios.Version() is empty") {
+		t.FailNow()
 	}
 
 	var ua string
@@ -31,13 +32,9 @@ func TestVersionAndUserAgent(t *testing.T) {
 	u, _ := url.Parse(srv.URL)
 	port, _ := strconv.ParseUint(u.Port(), 10, 16)
 	c, err := koios.New(koios.Scheme("http"), koios.Host(u.Hostname()), koios.Port(uint16(port)), koios.RateLimit(1000))
-	if err != nil {
-		t.Fatal(err)
-	}
+	mockNoErr(t, err)
 	_, _ = c.GetTip(context.Background(), nil)
 
 	re := regexp.MustCompile(`^go-koios/` + regexp.QuoteMeta(koios.Version()) + ` \(.+\) .+ https://github\.com/cardano-community/koios-go-client$`)
-	if !re.MatchString(ua) {
-		t.Errorf("User-Agent = %q, does not match %s", ua, re)
-	}
+	testutils.True(t, re.MatchString(ua), "User-Agent = %q, does not match %s", ua, re)
 }

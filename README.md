@@ -418,6 +418,7 @@ After your pull request is merged, you can safely delete your branch and pull th
 To ensure consistency throughout the source code, keep these rules in mind as you are working:
 
 * All features or bug fixes **must be tested** by one or more specs (unit-tests).
+* Tests assert with [`github.com/happy-sdk/happy/pkg/devel/testutils`](https://pkg.go.dev/github.com/happy-sdk/happy/pkg/devel/testutils) (`testutils.Equal(t, want, got)`, `testutils.NoError`, ...) instead of hand-written `if got != want { t.Errorf(...) }` checks. A failed assertion does not stop the test; check its result (or use `mockNoErr` / `mockLen`) when the code that follows depends on it.
 * All public API methods **must be documented**.
 
 ---

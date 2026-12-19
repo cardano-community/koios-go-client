@@ -6,12 +6,12 @@ package koios_test
 
 import (
 	"encoding/base64"
-	"errors"
 	"io"
 	"os"
 	"testing"
 
 	"github.com/cardano-community/koios-go-client/v5"
+	"github.com/happy-sdk/happy/pkg/devel/testutils"
 )
 
 func jwtWith(payload string) string {
@@ -23,9 +23,7 @@ func captureStdout(t *testing.T, fn func()) string {
 	t.Helper()
 	old := os.Stdout
 	r, w, err := os.Pipe()
-	if err != nil {
-		t.Fatal(err)
-	}
+	mockNoErr(t, err)
 	os.Stdout = w
 	defer func() { os.Stdout = old }()
 	fn()
@@ -38,24 +36,17 @@ func TestGetTokenAuthInfo(t *testing.T) {
 	t.Run("valid numeric tier", func(t *testing.T) {
 		tok := jwtWith(`{"tier":2,"projID":"p","addr":"stake1x","exp":1900000000}`)
 		info, err := koios.GetTokenAuthInfo(tok)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if info.Tier != koios.AuthTierPro || info.MaxRequests != 500000 || info.ProjID != "p" || info.Addr != "stake1x" {
-			t.Fatalf("unexpected info: %+v", info)
-		}
-		if info.Expires.Time().Unix() != 1900000000 {
-			t.Fatalf("unexpected expiry %v", info.Expires.Time())
-		}
+		mockNoErr(t, err)
+		testutils.Equal(t, koios.AuthTierPro, info.Tier, "tier")
+		testutils.Equal(t, 500000, info.MaxRequests, "max requests")
+		testutils.Equal(t, "p", info.ProjID, "projID")
+		testutils.Equal(t, "stake1x", info.Addr, "addr")
+		testutils.Equal(t, int64(1900000000), info.Expires.Time().Unix(), "expiry")
 	})
 	t.Run("missing exp", func(t *testing.T) {
 		info, err := koios.GetTokenAuthInfo(jwtWith(`{"tier":1}`))
-		if err != nil {
-			t.Fatal(err)
-		}
-		if !info.Expires.Time().IsZero() {
-			t.Fatalf("expected zero expiry, got %v", info.Expires.Time())
-		}
+		mockNoErr(t, err)
+		testutils.True(t, info.Expires.Time().IsZero(), "expected zero expiry, got %v", info.Expires.Time())
 	})
 
 	bad := map[string]string{
@@ -73,15 +64,11 @@ func TestGetTokenAuthInfo(t *testing.T) {
 		t.Run("error "+name, func(t *testing.T) {
 			var err error
 			out := captureStdout(t, func() { _, err = koios.GetTokenAuthInfo(tok) })
-			if err == nil {
-				t.Fatal("expected error")
+			if !testutils.Error(t, err, "expected error") {
+				return
 			}
-			if !errors.Is(err, koios.ErrAuth) {
-				t.Fatalf("error does not wrap ErrAuth: %v", err)
-			}
-			if out != "" {
-				t.Fatalf("wrote to stdout: %q", out)
-			}
+			testutils.ErrorIs(t, err, koios.ErrAuth, "error does not wrap ErrAuth")
+			testutils.Equal(t, "", out, "wrote to stdout")
 		})
 	}
 }
@@ -97,11 +84,8 @@ func TestAuthTierString(t *testing.T) {
 		koios.AuthTierCustom:  "custom",
 		koios.AuthTier(99):    "unknown",
 	} {
-		if got := tier.String(); got != want {
-			t.Errorf("tier %d: got %q, want %q", tier, got, want)
-		}
+		testutils.Equal(t, want, tier.String(), "tier %d", tier)
 	}
-	if koios.AutTierPublic != koios.AuthTierPublic || koios.AutTierFree != koios.AuthTierFree { //nolint:staticcheck
-		t.Error("deprecated aliases differ")
-	}
+	testutils.Equal(t, koios.AuthTierPublic, koios.AutTierPublic, "deprecated public alias") //nolint:staticcheck
+	testutils.Equal(t, koios.AuthTierFree, koios.AutTierFree, "deprecated free alias")       //nolint:staticcheck
 }
