@@ -196,6 +196,7 @@ breaking changes.
 - `PoolStatus` from `PoolRelays`, `PoolMetadata` and `PoolUpdateInfo`, which the API does not return.
 - The `epoch` argument of `GetAccountHistory`; `/account_history` takes no epoch.
 - `TxUTxOsResponse` and the misspelled `AccetNameASCII` field.
+- The `cbor:` struct tags on `TxInfo` and `EUTxO`.
 
 **Signatures**
 
@@ -222,7 +223,16 @@ breaking changes.
   `asset_list` is not a JSON array, so it is kept as raw JSON.
 - `Timestamp.UnmarshalJSON` accepts quoted integers and returns an error for any other
   non-integer value (it used to decode it silently to the zero time); `null` is still zero.
-- `TxInfo.InvalidBefore` and `InvalidAfter` are `*Slot`; `Slot` decodes quoted numbers.
+- `TxInfo.InvalidBefore` and `InvalidAfter` are `*Slot`; `Slot` gained `UnmarshalJSON`, which
+  decodes numbers and quoted numbers, and rejects values that overflow, `""` and `"null"`.
+- `TxInfo.ReferenceInputs` and `CollateralInputs` are `[]TxUTxO`.
+- `omitempty` was removed from the JSON tags of `TxInfo` and its nested types, so marshalling
+  now emits empty fields. `TxInfo` gained fields such as `TreasuryDonation`, `VotingProcedures`
+  and `ProposalProcedures`.
+- JSON tag fixes: the key of `PoolListItem.RetiringEpoch` is now `retiring_epoch` (the old tag
+  had `.omitempty` in the name); the stray trailing comma was removed from the `Relay.Ipv4` and
+  `Ipv6` tags, their keys `ipv4` and `ipv6` are unchanged.
+- `DefaultOrigin` now ends in `/v5`, so the default `Origin` header changes.
 - `TxInfo.NativeScripts` is `[]TxNativeScript`; `PlutusContract` carries the spent input,
   redeemer and datum. `TxStatus.Confirmations` is `*uint64`.
 - `TxCbor.ValidContract` is a `*bool`: nil means the server did not send `valid_contract`
@@ -239,6 +249,23 @@ breaking changes.
   are `float64`; `PoolListItem.Margin` and `PoolHistory.EpochROS` are `float64`.
 - `ScriptRedeemer.UnitMem` and `UnitSteps` are `decimal.Decimal` and `DatumValue` is `json.RawMessage`.
   `ScriptInfo`, `NativeScript` and `PlutusScriptListItem` use `ScriptHash`.
+
+**Behavior changes**
+
+- Every 2xx status is a success (206 for paged requests, 204 decodes to an empty result);
+  only statuses outside 200-299 return `ErrResponse`.
+- Page 0 or page size 0 returns `ErrInvalidPagination` and nothing is sent.
+- `WithOptions` keeps the parent's auth and gets its own copy of the `http.Client`, so
+  changing the derived client no longer affects the parent.
+- Requests with `EnableRequestsStats` go through `http.Client.Do`, so `Timeout`, redirects
+  and the cookie jar apply to them too.
+- `GetTokenAuthInfo` no longer prints to stdout; the error is returned wrapped in `ErrAuth`.
+- `RequestOptions.Clone` deep-copies the query, and `QueryApply` and `HeaderApply` keep all
+  values of a key.
+- The `User-Agent` reports the version of this module and its repository URL.
+- Error responses with a non-JSON body keep the HTTP status text as the message.
+- `AuthTierPublic` and `AuthTierFree` replace the misspelled `AutTierPublic` and `AutTierFree`
+  (kept as deprecated aliases); all tier constants are now typed `AuthTier`.
 
 **Added**
 
