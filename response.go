@@ -149,10 +149,9 @@ func (r *Response) applyError(body []byte, err error) {
 		}
 	}
 	if len(body) != 0 {
-		berr := json.Unmarshal(body, r.Error)
-		if berr != nil {
-			r.Error.Message = berr.Error()
-		}
+		// A non-JSON body (e.g. an HTML 502 page) leaves Message untouched
+		// so the status text is kept.
+		_ = json.Unmarshal(body, r.Error)
 	}
 	defer r.ready()
 

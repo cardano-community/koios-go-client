@@ -109,3 +109,37 @@ func TestMockCancelledRequestsDoNotLeak(t *testing.T) {
 		t.Fatalf("goroutines grew by %d", grown)
 	}
 }
+
+func TestMockHTMLErrorBodyKeepsStatus(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "text/html")
+		w.WriteHeader(http.StatusBadGateway)
+		_, _ = w.Write([]byte("<html><body>502 Bad Gateway</body></html>"))
+	}))
+	t.Cleanup(srv.Close)
+	u, err := url.Parse(srv.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	port, err := strconv.ParseUint(u.Port(), 10, 16)
+	if err != nil {
+		t.Fatal(err)
+	}
+	client, err := koios.New(koios.Host(u.Hostname()), koios.Port(uint16(port)), koios.Scheme("http"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	res, err := client.GetDRepList(context.Background(), nil)
+	if !errors.Is(err, koios.ErrResponse) {
+		t.Fatalf("want ErrResponse, got %v", err)
+	}
+	if res.Error == nil {
+		t.Fatal("expected res.Error")
+	}
+	if strings.Contains(res.Error.Message, "invalid character") {
+		t.Fatalf("JSON parse error leaked into message: %q", res.Error.Message)
+	}
+	if !strings.Contains(res.Error.Message, "502 Bad Gateway") {
+		t.Fatalf("status missing from message: %q", res.Error.Message)
+	}
+}
