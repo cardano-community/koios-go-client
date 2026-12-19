@@ -302,13 +302,17 @@ func (v PolicyID) String() string {
 	return string(v)
 }
 
+// UnmarshalJSON decodes a unix timestamp delivered either as a JSON number
+// or as a quoted decimal string. JSON null leaves the timestamp unchanged;
+// any other value is an error.
 func (t *Timestamp) UnmarshalJSON(b []byte) error {
 	if string(b) == "null" {
 		return nil
 	}
-	q, err := strconv.ParseInt(string(b), 10, 64)
+	raw := strings.Trim(string(b), `"`)
+	q, err := strconv.ParseInt(raw, 10, 64)
 	if err != nil {
-		return nil
+		return fmt.Errorf("timestamp: %w", err)
 	}
 	t.Time = time.Unix(q, 0)
 	return nil

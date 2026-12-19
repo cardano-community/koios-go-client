@@ -220,6 +220,8 @@ breaking changes.
 - Transaction inputs, outputs and collateral use the new `TxUTxO` (`payment_addr`, `stake_addr`).
   `TxInfo.CollateralOutput` is a `*TxCollateralOutput`: the API sends a single object whose
   `asset_list` is not a JSON array, so it is kept as raw JSON.
+- `Timestamp.UnmarshalJSON` accepts quoted integers and returns an error for any other
+  non-integer value (it used to decode it silently to the zero time); `null` is still zero.
 - `TxInfo.InvalidBefore` and `InvalidAfter` are `*Slot`; `Slot` decodes quoted numbers.
 - `TxInfo.NativeScripts` is `[]TxNativeScript`; `PlutusContract` carries the spent input,
   redeemer and datum. `TxStatus.Confirmations` is `*uint64`.
