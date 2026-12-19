@@ -42,8 +42,14 @@ func (c *Client) WithOptions(opts ...Option) (*Client, error) {
 	u, uerr := url.Parse(c.url.String())
 	nc.url = u
 
-	if nc.client == nil {
-		nc.client = c.client
+	if c.auth != nil {
+		auth := *c.auth
+		nc.auth = &auth
+	}
+
+	if c.client != nil {
+		cc := *c.client
+		nc.client = &cc
 	}
 
 	// Apply provided options
