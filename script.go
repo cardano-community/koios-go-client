@@ -298,11 +298,13 @@ func (c *Client) GetDatumInfo(
 	res = &DatumInfoResponse{}
 	rsp, err := c.GetDatumInfos(ctx, []DatumHash{hash}, opts)
 	res.Response = rsp.Response
-	if len(rsp.Data) == 1 {
-		res.Data = &rsp.Data[0]
-	} else {
-		err = fmt.Errorf("%w: %s", ErrNoData, hash)
+	if err != nil {
+		return
 	}
+	if len(rsp.Data) != 1 {
+		return res, fmt.Errorf("%w: %s", ErrNoData, hash)
+	}
+	res.Data = &rsp.Data[0]
 	return
 }
 

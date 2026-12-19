@@ -149,12 +149,13 @@ func (c *Client) GetBlockInfo(
 	res = &BlockInfoResponse{}
 	rsp, err := c.GetBlockInfos(ctx, []BlockHash{hash}, opts)
 	res.Response = rsp.Response
-
-	if len(rsp.Data) > 0 {
-		res.Data = rsp.Data[0]
-	} else {
-		err = fmt.Errorf("%w: block_info response was empty", ErrResponse)
+	if err != nil {
+		return
 	}
+	if len(rsp.Data) == 0 {
+		return res, fmt.Errorf("%w: block_info response was empty", ErrResponse)
+	}
+	res.Data = rsp.Data[0]
 	return
 }
 
@@ -183,12 +184,13 @@ func (c *Client) GetBlockTxs(
 	res = &BlockTxsResponse{}
 	rsp, err := c.GetBlocksTxs(ctx, []BlockHash{hash}, opts)
 	res.Response = rsp.Response
-
-	if len(rsp.Data) > 0 {
-		res.Data = rsp.Data[0]
-	} else {
-		err = fmt.Errorf("%w: block %s had no transactions", ErrNoData, hash)
+	if err != nil {
+		return
 	}
+	if len(rsp.Data) == 0 {
+		return res, fmt.Errorf("%w: block %s had no transactions", ErrNoData, hash)
+	}
+	res.Data = rsp.Data[0]
 	return
 }
 

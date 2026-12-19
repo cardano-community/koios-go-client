@@ -139,3 +139,41 @@ func TestMockNoContentIsNotAnError(t *testing.T) {
 		testutils.Len(t, res.Data, 0, "want empty result")
 	}
 }
+
+func TestMockSingleItemWrappersKeepHTTPError(t *testing.T) {
+	ctx := context.Background()
+	body := `{"message":"db down"}`
+	calls := map[string]func(c *koios.Client) (*koios.Response, error){
+		"block_info": func(c *koios.Client) (*koios.Response, error) {
+			r, err := c.GetBlockInfo(ctx, "abc", nil)
+			return &r.Response, err
+		},
+		"block_txs": func(c *koios.Client) (*koios.Response, error) {
+			r, err := c.GetBlockTxs(ctx, "abc", nil)
+			return &r.Response, err
+		},
+		"datum_info": func(c *koios.Client) (*koios.Response, error) {
+			r, err := c.GetDatumInfo(ctx, "abc", nil)
+			return &r.Response, err
+		},
+	}
+	for name, call := range calls {
+		t.Run(name, func(t *testing.T) {
+			client := mockStatusClient(t, http.StatusInternalServerError, body)
+			res, err := call(client)
+			if !testutils.ErrorIs(t, err, koios.ErrResponse) {
+				return
+			}
+			testutils.Assert(t, !strings.Contains(err.Error(), "empty") && !strings.Contains(err.Error(), "no data"), "error masked: %v", err)
+			testutils.Assert(t, res.Error != nil && strings.Contains(res.Error.Message, "db down"), "server message missing: %+v", res.Error)
+			testutils.Equal(t, http.StatusInternalServerError, res.StatusCode, "status code")
+		})
+	}
+}
+
+func TestMockGetPoolInfoEmpty(t *testing.T) {
+	client := mockStatusClient(t, http.StatusOK, `[]`)
+	res, err := client.GetPoolInfo(context.Background(), "pool1abc", nil)
+	testutils.ErrorIs(t, err, koios.ErrNoData)
+	testutils.Assert(t, res.Data == nil, "expected nil data")
+}

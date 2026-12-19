@@ -6,6 +6,7 @@ package koios
 
 import (
 	"context"
+	"fmt"
 	"io"
 
 	"github.com/shopspring/decimal"
@@ -472,9 +473,13 @@ func (c *Client) GetPoolInfo(
 	res = &PoolInfoResponse{}
 	rsp, err := c.GetPoolInfos(ctx, []PoolID{pid}, opts)
 	res.Response = rsp.Response
-	if len(rsp.Data) == 1 {
-		res.Data = &rsp.Data[0]
+	if err != nil {
+		return
 	}
+	if len(rsp.Data) == 0 {
+		return res, fmt.Errorf("%w: pool_info response was empty", ErrNoData)
+	}
+	res.Data = &rsp.Data[0]
 	return
 }
 
