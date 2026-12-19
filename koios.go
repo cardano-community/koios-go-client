@@ -310,10 +310,10 @@ func (s Slot) String() string {
 // UnmarshalJSON decodes a slot number delivered either as a JSON number
 // or as a quoted decimal string. JSON null leaves the slot unchanged.
 func (s *Slot) UnmarshalJSON(b []byte) error {
-	raw := strings.Trim(string(b), `"`)
-	if raw == "null" || raw == "" {
+	if string(b) == "null" {
 		return nil
 	}
+	raw := strings.Trim(string(b), `"`)
 	v, err := strconv.ParseUint(raw, 10, strconv.IntSize)
 	if err != nil {
 		return fmt.Errorf("slot: %w", err)

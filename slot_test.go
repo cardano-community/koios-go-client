@@ -50,3 +50,24 @@ func TestSlotUnmarshalJSONBounds(t *testing.T) {
 		})
 	}
 }
+
+func TestSlotUnmarshalJSONNullAndEmpty(t *testing.T) {
+	slot := koios.Slot(42)
+	if err := json.Unmarshal([]byte(`null`), &slot); err != nil {
+		t.Fatal(err)
+	}
+	if slot != 42 {
+		t.Fatalf("null changed slot to %d", slot)
+	}
+	for _, raw := range []string{`""`, `"null"`} {
+		t.Run(raw, func(t *testing.T) {
+			slot := koios.Slot(42)
+			if err := json.Unmarshal([]byte(raw), &slot); err == nil {
+				t.Fatal("expected error")
+			}
+			if slot != 42 {
+				t.Fatalf("slot changed to %d", slot)
+			}
+		})
+	}
+}
