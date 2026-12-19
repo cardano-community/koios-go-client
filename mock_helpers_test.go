@@ -12,9 +12,10 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
-	"reflect"
 	"strconv"
 	"testing"
+
+	"github.com/happy-sdk/happy/pkg/devel/testutils"
 
 	koios "github.com/cardano-community/koios-go-client/v5"
 )
@@ -32,8 +33,8 @@ type mockCapture struct {
 func mockClient(t *testing.T, fixture string) (*koios.Client, *mockCapture) {
 	t.Helper()
 	b, err := os.ReadFile(filepath.Join("fixtures", fixture+".json"))
-	if err != nil {
-		t.Fatalf("read fixture %s: %v", fixture, err)
+	if !testutils.NoError(t, err, "read fixture %s", fixture) {
+		t.FailNow()
 	}
 	return mockClientRaw(t, string(b))
 }
@@ -53,21 +54,15 @@ func mockClientRaw(t *testing.T, body string) (*koios.Client, *mockCapture) {
 	t.Cleanup(srv.Close)
 
 	u, err := url.Parse(srv.URL)
-	if err != nil {
-		t.Fatal(err)
-	}
+	mockNoErr(t, err)
 	port, err := strconv.ParseUint(u.Port(), 10, 16)
-	if err != nil {
-		t.Fatal(err)
-	}
+	mockNoErr(t, err)
 	client, err := koios.New(
 		koios.Host(u.Hostname()),
 		koios.Port(uint16(port)),
 		koios.Scheme("http"),
 	)
-	if err != nil {
-		t.Fatal(err)
-	}
+	mockNoErr(t, err)
 	return client, capture
 }
 
@@ -76,8 +71,8 @@ func mockClientRaw(t *testing.T, body string) (*koios.Client, *mockCapture) {
 // exactly.
 func mockExpect(t *testing.T, c *mockCapture, method, path string, query map[string]string, body string) {
 	t.Helper()
-	mockEq(t, "method", c.Method, method)
-	mockEq(t, "path", c.Path, "/api/v1"+path)
+	testutils.Equal(t, method, c.Method, "method")
+	testutils.Equal(t, "/api/v1"+path, c.Path, "path")
 	got := map[string]string{}
 	for k := range c.Query {
 		got[k] = c.Query.Get(k)
@@ -85,60 +80,47 @@ func mockExpect(t *testing.T, c *mockCapture, method, path string, query map[str
 	if query == nil {
 		query = map[string]string{}
 	}
-	if !reflect.DeepEqual(got, query) {
-		t.Errorf("query = %v, want %v", got, query)
-	}
+	testutils.EqualAny(t, query, got, "query")
 	if body == "" {
-		if len(c.Body) != 0 {
-			t.Errorf("body = %s, want none", c.Body)
-		}
+		testutils.Equal(t, 0, len(c.Body), "body = %s, want none", c.Body)
 		return
 	}
 	var gotBody, wantBody any
-	if err := json.Unmarshal(c.Body, &gotBody); err != nil {
-		t.Fatalf("request body is not JSON: %v: %s", err, c.Body)
+	if !testutils.NoError(t, json.Unmarshal(c.Body, &gotBody), "request body is not JSON: %s", c.Body) {
+		t.FailNow()
 	}
-	if err := json.Unmarshal([]byte(body), &wantBody); err != nil {
-		t.Fatal(err)
-	}
-	if !reflect.DeepEqual(gotBody, wantBody) {
-		t.Errorf("body = %s, want %s", c.Body, body)
-	}
+	mockNoErr(t, json.Unmarshal([]byte(body), &wantBody))
+	testutils.EqualAny(t, wantBody, gotBody, "body = %s, want %s", c.Body, body)
 }
 
-func mockEq[T comparable](t *testing.T, name string, got, want T) {
-	t.Helper()
-	if got != want {
-		t.Errorf("%s = %v, want %v", name, got, want)
-	}
-}
-
+// mockNoErr fails and stops the test when err is not nil. testutils reports a
+// failed assertion without stopping, and the callers dereference the result.
 func mockNoErr(t *testing.T, err error) {
 	t.Helper()
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
+	if !testutils.NoError(t, err) {
+		t.FailNow()
 	}
 }
 
+// mockLen fails and stops the test unless s has want elements; the callers
+// index into s next.
 func mockLen[T any](t *testing.T, name string, s []T, want int) {
 	t.Helper()
-	if len(s) != want {
-		t.Fatalf("len(%s) = %d, want %d", name, len(s), want)
+	if !testutils.Equal(t, want, len(s), "len(%s)", name) {
+		t.FailNow()
 	}
 }
 
+// mockJSONEq compares got with want as decoded JSON, so key order and
+// whitespace do not matter, and names the field in the failure message.
 func mockJSONEq(t *testing.T, name string, got json.RawMessage, want string) {
 	t.Helper()
 	var g, w any
-	if err := json.Unmarshal(got, &g); err != nil {
-		t.Fatalf("%s is not JSON: %v: %s", name, err, got)
+	if !testutils.NoError(t, json.Unmarshal(got, &g), "%s is not JSON: %s", name, got) {
+		t.FailNow()
 	}
-	if err := json.Unmarshal([]byte(want), &w); err != nil {
-		t.Fatal(err)
-	}
-	if !reflect.DeepEqual(g, w) {
-		t.Errorf("%s = %s, want %s", name, got, want)
-	}
+	mockNoErr(t, json.Unmarshal([]byte(want), &w))
+	testutils.EqualAny(t, w, g, "%s = %s, want %s", name, got, want)
 }
 
 func mockEpochPtr(n koios.EpochNo) *koios.EpochNo { return &n }

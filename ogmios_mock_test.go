@@ -6,10 +6,10 @@ package koios_test
 
 import (
 	"context"
-	"errors"
 	"testing"
 
 	koios "github.com/cardano-community/koios-go-client/v5"
+	"github.com/happy-sdk/happy/pkg/devel/testutils"
 )
 
 func TestMockOgmios(t *testing.T) {
@@ -19,7 +19,7 @@ func TestMockOgmios(t *testing.T) {
 	mockExpect(t, capture, "POST", "/ogmios", nil, `{"jsonrpc": "2.0", "method": "queryNetwork/tip"}`)
 	mockJSONEq(t, "data", res.Data, `{"jsonrpc": "2.0", "method": "queryNetwork/tip",
 		"result": {"slot": 59886800, "id": "df5678c9774b7bc8c60a4c83b63c3676e618640ad05f7d1ee775b68939cf77d1"}}`)
-	mockEq(t, "status_code", res.StatusCode, 200)
+	testutils.Equal(t, 200, res.StatusCode, "status_code")
 }
 
 func TestMockOgmiosParams(t *testing.T) {
@@ -37,7 +37,5 @@ func TestMockOgmiosParams(t *testing.T) {
 func TestMockOgmiosNoMethod(t *testing.T) {
 	client, _ := mockClientRaw(t, `{}`)
 	_, err := client.Ogmios(context.Background(), koios.OgmiosRequest{}, nil)
-	if !errors.Is(err, koios.ErrNoOgmiosMethod) {
-		t.Errorf("err = %v, want ErrNoOgmiosMethod", err)
-	}
+	testutils.ErrorIs(t, err, koios.ErrNoOgmiosMethod)
 }

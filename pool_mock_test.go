@@ -6,10 +6,10 @@ package koios_test
 
 import (
 	"context"
-	"errors"
 	"testing"
 
 	koios "github.com/cardano-community/koios-go-client/v5"
+	"github.com/happy-sdk/happy/pkg/devel/testutils"
 )
 
 const mockPool = koios.PoolID("pool155efqn9xpcf73pphkk88cmlkdwx4ulkg606tne970qswczg3asc")
@@ -21,26 +21,24 @@ func TestMockGetPoolList(t *testing.T) {
 	mockExpect(t, capture, "GET", "/pool_list", nil, "")
 	mockLen(t, "data", res.Data, 1)
 	p := res.Data[0]
-	mockEq(t, "margin", p.Margin, 0.1)
-	mockEq(t, "deposit", p.Deposit.String(), "500000000")
-	mockEq(t, "pool_group", p.PoolGroup, "IOG")
-	mockEq(t, "active_stake", p.ActiveStake.String(), "64328627680963")
-	mockEq(t, "pool_status", p.PoolStatus, "registered")
+	testutils.Equal(t, 0.1, p.Margin, "margin")
+	testutils.Equal(t, "500000000", p.Deposit.String(), "deposit")
+	testutils.Equal(t, "IOG", p.PoolGroup, "pool_group")
+	testutils.Equal(t, "64328627680963", p.ActiveStake.String(), "active_stake")
+	testutils.Equal(t, "registered", p.PoolStatus, "pool_status")
 	mockLen(t, "relays", p.Relays, 1)
-	mockEq(t, "relay ipv4", p.Relays[0].Ipv4, "54.220.20.40")
-	mockEq(t, "relay ipv6", p.Relays[0].Ipv6, "2604:ed40:1000:1711:6082:78ff:fe0c:ebf")
-	mockEq(t, "relay port", p.Relays[0].Port, uint16(6000))
-	if p.RetiringEpoch != nil {
-		t.Errorf("retiring_epoch = %v, want nil", *p.RetiringEpoch)
-	}
+	testutils.Equal(t, "54.220.20.40", p.Relays[0].Ipv4, "relay ipv4")
+	testutils.Equal(t, "2604:ed40:1000:1711:6082:78ff:fe0c:ebf", p.Relays[0].Ipv6, "relay ipv6")
+	testutils.Equal(t, uint16(6000), p.Relays[0].Port, "relay port")
+	testutils.Nil(t, p.RetiringEpoch, "retiring_epoch must be nil")
 
 	client, _ = mockClientRaw(t, `[{"pool_id_bech32": "`+string(mockPool)+`", "pool_status": "retiring", "retiring_epoch": 400, "relays": []}]`)
 	res, err = client.GetPoolList(context.Background(), nil)
 	mockNoErr(t, err)
-	if res.Data[0].RetiringEpoch == nil {
-		t.Fatal("retiring_epoch must decode")
+	if !testutils.NotNil(t, res.Data[0].RetiringEpoch, "retiring_epoch must decode") {
+		return
 	}
-	mockEq(t, "retiring_epoch", *res.Data[0].RetiringEpoch, koios.EpochNo(400))
+	testutils.Equal(t, koios.EpochNo(400), *res.Data[0].RetiringEpoch, "retiring_epoch")
 }
 
 func TestMockGetPoolInfo(t *testing.T) {
@@ -48,30 +46,28 @@ func TestMockGetPoolInfo(t *testing.T) {
 	res, err := client.GetPoolInfo(context.Background(), mockPool, nil)
 	mockNoErr(t, err)
 	mockExpect(t, capture, "POST", "/pool_info", nil, `{"_pool_bech32_ids": ["`+string(mockPool)+`"]}`)
-	if res.Data == nil {
-		t.Fatal("data is nil")
+	if !testutils.NotNil(t, res.Data, "data is nil") {
+		return
 	}
 	p := res.Data
-	if p.RewardAddrDelegatedDRep == nil {
-		t.Fatal("reward_addr_delegated_drep must be set")
+	if !testutils.NotNil(t, p.RewardAddrDelegatedDRep, "reward_addr_delegated_drep must be set") {
+		return
 	}
-	mockEq(t, "reward_addr_delegated_drep", *p.RewardAddrDelegatedDRep, "drep1yfhyq6tztjksqqpd5lglc3zr2tn8vylgjh9xzz7n2p4l4lgk3qam3")
-	mockEq(t, "deposit", p.Deposit.String(), "500000000")
-	mockEq(t, "voting_power", p.VotingPower.String(), "123456789")
-	mockEq(t, "margin", p.Margin, 0.1)
-	mockEq(t, "live_saturation", p.LiveSaturation, 94.52)
-	mockEq(t, "block_count", p.BlockCount, uint64(4509))
-	if p.MetaJSON == nil || p.MetaJSON.Ticker == nil {
-		t.Fatal("meta_json must be set")
+	testutils.Equal(t, "drep1yfhyq6tztjksqqpd5lglc3zr2tn8vylgjh9xzz7n2p4l4lgk3qam3", *p.RewardAddrDelegatedDRep, "reward_addr_delegated_drep")
+	testutils.Equal(t, "500000000", p.Deposit.String(), "deposit")
+	testutils.Equal(t, "123456789", p.VotingPower.String(), "voting_power")
+	testutils.Equal(t, 0.1, p.Margin, "margin")
+	testutils.Equal(t, 94.52, p.LiveSaturation, "live_saturation")
+	testutils.Equal(t, uint64(4509), p.BlockCount, "block_count")
+	if !testutils.Assert(t, p.MetaJSON != nil && p.MetaJSON.Ticker != nil, "meta_json must be set") {
+		return
 	}
-	mockEq(t, "meta_json.ticker", *p.MetaJSON.Ticker, "IOGP")
+	testutils.Equal(t, "IOGP", *p.MetaJSON.Ticker, "meta_json.ticker")
 
 	client, _ = mockClientRaw(t, `[{"pool_id_bech32": "`+string(mockPool)+`", "meta_json": null}]`)
 	res, err = client.GetPoolInfo(context.Background(), mockPool, nil)
 	mockNoErr(t, err)
-	if res.Data.MetaJSON != nil {
-		t.Error("null meta_json must decode to nil")
-	}
+	testutils.Nil(t, res.Data.MetaJSON, "null meta_json must decode to nil")
 }
 
 func TestMockGetPoolUpdates(t *testing.T) {
@@ -80,12 +76,12 @@ func TestMockGetPoolUpdates(t *testing.T) {
 	mockNoErr(t, err)
 	mockExpect(t, capture, "GET", "/pool_updates", map[string]string{"_pool_bech32": string(mockPool)}, "")
 	mockLen(t, "data", res.Data, 1)
-	mockEq(t, "update_type", res.Data[0].UpdateType, "registration")
-	mockEq(t, "margin", res.Data[0].Margin, 0.1)
-	if res.Data[0].MetaJSON == nil || res.Data[0].MetaJSON.Name == nil {
-		t.Fatal("meta_json must be set")
+	testutils.Equal(t, "registration", res.Data[0].UpdateType, "update_type")
+	testutils.Equal(t, 0.1, res.Data[0].Margin, "margin")
+	if !testutils.Assert(t, res.Data[0].MetaJSON != nil && res.Data[0].MetaJSON.Name != nil, "meta_json must be set") {
+		return
 	}
-	mockEq(t, "meta_json.name", *res.Data[0].MetaJSON.Name, "Input Output Global (IOHK) - Private")
+	testutils.Equal(t, "Input Output Global (IOHK) - Private", *res.Data[0].MetaJSON.Name, "meta_json.name")
 }
 
 func TestMockGetPoolMetadata(t *testing.T) {
@@ -106,7 +102,7 @@ func TestMockGetPoolRelays(t *testing.T) {
 	mockNoErr(t, err)
 	mockExpect(t, capture, "GET", "/pool_relays", nil, "")
 	mockLen(t, "data", res.Data, 1)
-	mockEq(t, "pool_id_bech32", res.Data[0].PoolIDBech32, mockPool)
+	testutils.Equal(t, mockPool, res.Data[0].PoolIDBech32, "pool_id_bech32")
 	mockLen(t, "relays", res.Data[0].Relays, 1)
 }
 
@@ -116,8 +112,8 @@ func TestMockGetPoolHistory(t *testing.T) {
 	mockNoErr(t, err)
 	mockExpect(t, capture, "GET", "/pool_history", map[string]string{"_pool_bech32": string(mockPool), "_epoch_no": "312"}, "")
 	mockLen(t, "data", res.Data, 1)
-	mockEq(t, "epoch_ros", res.Data[0].EpochROS, 3.000340466)
-	mockEq(t, "member_rewards", res.Data[0].MemberRewards.String(), "123456780123")
+	testutils.Equal(t, 3.000340466, res.Data[0].EpochROS, "epoch_ros")
+	testutils.Equal(t, "123456780123", res.Data[0].MemberRewards.String(), "member_rewards")
 }
 
 func TestMockGetPoolInvalidDelegators(t *testing.T) {
@@ -126,8 +122,8 @@ func TestMockGetPoolInvalidDelegators(t *testing.T) {
 	mockNoErr(t, err)
 	mockExpect(t, capture, "GET", "/pool_invalid_delegators", map[string]string{"_pool_bech32": string(mockPool), "_epoch_no": "294"}, "")
 	mockLen(t, "data", res.Data, 1)
-	mockEq(t, "stake_address", res.Data[0].StakeAddress, mockStake)
-	mockEq(t, "epoch_no", res.Data[0].EpochNo, koios.EpochNo(294))
+	testutils.Equal(t, mockStake, res.Data[0].StakeAddress, "stake_address")
+	testutils.Equal(t, koios.EpochNo(294), res.Data[0].EpochNo, "epoch_no")
 
 	client, capture = mockClient(t, "pool_invalid_delegators")
 	_, err = client.GetPoolInvalidDelegators(context.Background(), mockPool, nil, nil)
@@ -141,15 +137,13 @@ func TestMockGetPoolOwnerHistory(t *testing.T) {
 	mockNoErr(t, err)
 	mockExpect(t, capture, "POST", "/pool_owner_history", nil, `{"_pool_bech32_ids": ["`+string(mockPool)+`"]}`)
 	mockLen(t, "data", res.Data, 1)
-	mockEq(t, "pool_id_bech32", res.Data[0].PoolIDBech32, mockPool)
-	mockEq(t, "declared_pledge", res.Data[0].DeclaredPledge.String(), "64000000000000")
-	mockEq(t, "epoch", res.Data[0].Epoch, koios.EpochNo(312))
-	mockEq(t, "active_stake", res.Data[0].ActiveStake.String(), "64328627680963")
+	testutils.Equal(t, mockPool, res.Data[0].PoolIDBech32, "pool_id_bech32")
+	testutils.Equal(t, "64000000000000", res.Data[0].DeclaredPledge.String(), "declared_pledge")
+	testutils.Equal(t, koios.EpochNo(312), res.Data[0].Epoch, "epoch")
+	testutils.Equal(t, "64328627680963", res.Data[0].ActiveStake.String(), "active_stake")
 
 	_, err = client.GetPoolOwnerHistory(context.Background(), nil, nil)
-	if !errors.Is(err, koios.ErrNoPoolID) {
-		t.Errorf("err = %v, want ErrNoPoolID", err)
-	}
+	testutils.ErrorIs(t, err, koios.ErrNoPoolID)
 }
 
 func TestMockGetPoolGroups(t *testing.T) {
@@ -158,10 +152,10 @@ func TestMockGetPoolGroups(t *testing.T) {
 	mockNoErr(t, err)
 	mockExpect(t, capture, "GET", "/pool_groups", nil, "")
 	mockLen(t, "data", res.Data, 1)
-	mockEq(t, "pool_group", res.Data[0].PoolGroup, "IOG")
-	mockEq(t, "ticker", res.Data[0].Ticker, "IOGP")
-	mockEq(t, "adastat_group", res.Data[0].AdastatGroup, "iohk.io")
-	mockEq(t, "balanceanalytics_group", res.Data[0].BalanceanalyticsGroup, "IOG")
+	testutils.Equal(t, "IOG", res.Data[0].PoolGroup, "pool_group")
+	testutils.Equal(t, "IOGP", res.Data[0].Ticker, "ticker")
+	testutils.Equal(t, "iohk.io", res.Data[0].AdastatGroup, "adastat_group")
+	testutils.Equal(t, "IOG", res.Data[0].BalanceanalyticsGroup, "balanceanalytics_group")
 }
 
 func TestMockGetPoolCalidusKeys(t *testing.T) {
@@ -171,11 +165,11 @@ func TestMockGetPoolCalidusKeys(t *testing.T) {
 	mockExpect(t, capture, "GET", "/pool_calidus_keys", nil, "")
 	mockLen(t, "data", res.Data, 1)
 	k := res.Data[0]
-	mockEq(t, "pool_status", k.PoolStatus, "registered")
-	mockEq(t, "calidus_nonce", k.CalidusNonce, uint64(150720822))
-	mockEq(t, "calidus_pub_key", k.CalidusPubKey, "dea2d81424a285f7fd2846beb39320543ba1df27b890789b2c152b64a352e2df")
-	mockEq(t, "calidus_id_bech32", k.CalidusIDBech32, "calidus158w8ft8k4endw5q6m0rx2myl2ldvw5f5d8xmwyem6529fcgn575zh")
-	mockEq(t, "registered", k.Registered, true)
-	mockEq(t, "bytes", k.Bytes, "19029a324512")
-	mockEq(t, "block_height", k.BlockHeight, uint64(1794506))
+	testutils.Equal(t, "registered", k.PoolStatus, "pool_status")
+	testutils.Equal(t, uint64(150720822), k.CalidusNonce, "calidus_nonce")
+	testutils.Equal(t, "dea2d81424a285f7fd2846beb39320543ba1df27b890789b2c152b64a352e2df", k.CalidusPubKey, "calidus_pub_key")
+	testutils.Equal(t, "calidus158w8ft8k4endw5q6m0rx2myl2ldvw5f5d8xmwyem6529fcgn575zh", k.CalidusIDBech32, "calidus_id_bech32")
+	testutils.Equal(t, true, k.Registered, "registered")
+	testutils.Equal(t, "19029a324512", k.Bytes, "bytes")
+	testutils.Equal(t, uint64(1794506), k.BlockHeight, "block_height")
 }

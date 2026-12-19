@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	koios "github.com/cardano-community/koios-go-client/v5"
+	"github.com/happy-sdk/happy/pkg/devel/testutils"
 )
 
 func TestMockGetEpochInfo(t *testing.T) {
@@ -21,10 +22,10 @@ func TestMockGetEpochInfo(t *testing.T) {
 		"_include_next_epoch": "true",
 	}, "")
 	mockLen(t, "data", res.Data, 1)
-	mockEq(t, "era", res.Data[0].Era, "Conway")
-	mockEq(t, "out_sum", res.Data[0].OutSum.String(), "15432725054364942")
-	mockEq(t, "active_stake", res.Data[0].ActiveStake.String(), "23395112387185880")
-	mockEq(t, "blk_count", res.Data[0].BlkCount, 17321)
+	testutils.Equal(t, "Conway", res.Data[0].Era, "era")
+	testutils.Equal(t, "15432725054364942", res.Data[0].OutSum.String(), "out_sum")
+	testutils.Equal(t, "23395112387185880", res.Data[0].ActiveStake.String(), "active_stake")
+	testutils.Equal(t, 17321, res.Data[0].BlkCount, "blk_count")
 }
 
 func TestMockGetEpochParams(t *testing.T) {
@@ -34,35 +35,35 @@ func TestMockGetEpochParams(t *testing.T) {
 	mockExpect(t, capture, "GET", "/epoch_params", map[string]string{"_epoch_no": "294"}, "")
 	mockLen(t, "data", res.Data, 1)
 	p := res.Data[0]
-	mockEq(t, "era", p.Era, "Conway")
-	mockEq(t, "min_fee_a", p.MinFeeA.String(), "44")
-	mockEq(t, "max_tx_ex_mem", p.MaxTxExMem, int64(10000000))
-	mockEq(t, "max_tx_ex_steps", p.MaxTxExSteps, int64(10000000000))
-	mockEq(t, "max_block_ex_steps", p.MaxBlockExSteps, int64(40000000000))
-	mockEq(t, "max_val_size", p.MaxValSize, int64(5000))
-	mockEq(t, "price_mem", p.PriceMem.String(), "0.0577")
-	mockEq(t, "pvt_motion_no_confidence", p.PvtMotionNoConfidence, 0.6)
-	mockEq(t, "pvt_committee_normal", p.PvtCommitteeNormal, 0.65)
-	mockEq(t, "pvt_committee_no_confidence", p.PvtCommitteeNoConfidence, 0.65)
-	mockEq(t, "pvt_hard_fork_initiation", p.PvtHardForkInitiation, 0.51)
-	mockEq(t, "dvt_motion_no_confidence", p.DvtMotionNoConfidence, 0.67)
-	mockEq(t, "dvt_committee_normal", p.DvtCommitteeNormal, 0.67)
-	mockEq(t, "dvt_committee_no_confidence", p.DvtCommitteeNoConfidence, 0.65)
-	mockEq(t, "dvt_update_to_constitution", p.DvtUpdateToConstitution, 0.75)
-	mockEq(t, "dvt_hard_fork_initiation", p.DvtHardForkInitiation, 0.6)
-	mockEq(t, "dvt_p_p_network_group", p.DvtPPNetworkGroup, 0.67)
-	mockEq(t, "dvt_p_p_economic_group", p.DvtPPEconomicGroup, 0.67)
-	mockEq(t, "dvt_p_p_technical_group", p.DvtPPTechnicalGroup, 0.67)
-	mockEq(t, "dvt_p_p_gov_group", p.DvtPPGovGroup, 0.75)
-	mockEq(t, "dvt_treasury_withdrawal", p.DvtTreasuryWithdrawal, 0.67)
-	mockEq(t, "committee_min_size", p.CommitteeMinSize, 5)
-	mockEq(t, "committee_max_term_length", p.CommitteeMaxTermLength, 146)
-	mockEq(t, "gov_action_lifetime", p.GovActionLifetime, 14)
-	mockEq(t, "gov_action_deposit", p.GovActionDeposit.String(), "100000000000")
-	mockEq(t, "drep_deposit", p.DrepDeposit.String(), "500000000")
-	mockEq(t, "drep_activity", p.DrepActivity, 20)
-	mockEq(t, "pvtpp_security_group", p.PvtppSecurityGroup, 0.6)
-	mockEq(t, "min_fee_ref_script_cost_per_byte", p.MinFeeRefScriptCostPerByte, 15.0)
+	testutils.Equal(t, "Conway", p.Era, "era")
+	testutils.Equal(t, "44", p.MinFeeA.String(), "min_fee_a")
+	testutils.Equal(t, int64(10000000), p.MaxTxExMem, "max_tx_ex_mem")
+	testutils.Equal(t, int64(10000000000), p.MaxTxExSteps, "max_tx_ex_steps")
+	testutils.Equal(t, int64(40000000000), p.MaxBlockExSteps, "max_block_ex_steps")
+	testutils.Equal(t, int64(5000), p.MaxValSize, "max_val_size")
+	testutils.Equal(t, "0.0577", p.PriceMem.String(), "price_mem")
+	testutils.Equal(t, 0.6, p.PvtMotionNoConfidence, "pvt_motion_no_confidence")
+	testutils.Equal(t, 0.65, p.PvtCommitteeNormal, "pvt_committee_normal")
+	testutils.Equal(t, 0.65, p.PvtCommitteeNoConfidence, "pvt_committee_no_confidence")
+	testutils.Equal(t, 0.51, p.PvtHardForkInitiation, "pvt_hard_fork_initiation")
+	testutils.Equal(t, 0.67, p.DvtMotionNoConfidence, "dvt_motion_no_confidence")
+	testutils.Equal(t, 0.67, p.DvtCommitteeNormal, "dvt_committee_normal")
+	testutils.Equal(t, 0.65, p.DvtCommitteeNoConfidence, "dvt_committee_no_confidence")
+	testutils.Equal(t, 0.75, p.DvtUpdateToConstitution, "dvt_update_to_constitution")
+	testutils.Equal(t, 0.6, p.DvtHardForkInitiation, "dvt_hard_fork_initiation")
+	testutils.Equal(t, 0.67, p.DvtPPNetworkGroup, "dvt_p_p_network_group")
+	testutils.Equal(t, 0.67, p.DvtPPEconomicGroup, "dvt_p_p_economic_group")
+	testutils.Equal(t, 0.67, p.DvtPPTechnicalGroup, "dvt_p_p_technical_group")
+	testutils.Equal(t, 0.75, p.DvtPPGovGroup, "dvt_p_p_gov_group")
+	testutils.Equal(t, 0.67, p.DvtTreasuryWithdrawal, "dvt_treasury_withdrawal")
+	testutils.Equal(t, 5, p.CommitteeMinSize, "committee_min_size")
+	testutils.Equal(t, 146, p.CommitteeMaxTermLength, "committee_max_term_length")
+	testutils.Equal(t, 14, p.GovActionLifetime, "gov_action_lifetime")
+	testutils.Equal(t, "100000000000", p.GovActionDeposit.String(), "gov_action_deposit")
+	testutils.Equal(t, "500000000", p.DrepDeposit.String(), "drep_deposit")
+	testutils.Equal(t, 20, p.DrepActivity, "drep_activity")
+	testutils.Equal(t, 0.6, p.PvtppSecurityGroup, "pvtpp_security_group")
+	testutils.Equal(t, 15.0, p.MinFeeRefScriptCostPerByte, "min_fee_ref_script_cost_per_byte")
 }
 
 func TestMockGetEpochBlockProtocols(t *testing.T) {
@@ -71,7 +72,7 @@ func TestMockGetEpochBlockProtocols(t *testing.T) {
 	mockNoErr(t, err)
 	mockExpect(t, capture, "GET", "/epoch_block_protocols", map[string]string{"_epoch_no": "294"}, "")
 	mockLen(t, "data", res.Data, 1)
-	mockEq(t, "era", res.Data[0].Era, "Conway")
-	mockEq(t, "proto_major", res.Data[0].ProtoMajor, 6)
-	mockEq(t, "blocks", res.Data[0].Blocks, 2183)
+	testutils.Equal(t, "Conway", res.Data[0].Era, "era")
+	testutils.Equal(t, 6, res.Data[0].ProtoMajor, "proto_major")
+	testutils.Equal(t, 2183, res.Data[0].Blocks, "blocks")
 }

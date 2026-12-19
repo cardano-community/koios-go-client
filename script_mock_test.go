@@ -6,10 +6,10 @@ package koios_test
 
 import (
 	"context"
-	"errors"
 	"testing"
 
 	koios "github.com/cardano-community/koios-go-client/v5"
+	"github.com/happy-sdk/happy/pkg/devel/testutils"
 )
 
 const mockScript = koios.ScriptHash("bfa7ffa9b2e164873db6ac6d0528c82e212963bc62e10fd1d81da4af")
@@ -23,15 +23,15 @@ func TestMockGetScriptRedeemers(t *testing.T) {
 	res, err := client.GetScriptRedeemers(context.Background(), mockScript, nil)
 	mockNoErr(t, err)
 	mockExpect(t, capture, "GET", "/script_redeemers", map[string]string{"_script_hash": string(mockScript)}, "")
-	if res.Data == nil {
-		t.Fatal("data is nil")
+	if !testutils.NotNil(t, res.Data, "data is nil") {
+		return
 	}
 	mockLen(t, "redeemers", res.Data.Redeemers, 1)
 	r := res.Data.Redeemers[0]
-	mockEq(t, "unit_mem", r.UnitMem.String(), "520448")
-	mockEq(t, "unit_steps", r.UnitSteps.String(), "211535239")
-	mockEq(t, "fee", r.Fee.String(), "45282")
-	mockEq(t, "purpose", r.Purpose, "spend")
+	testutils.Equal(t, "520448", r.UnitMem.String(), "unit_mem")
+	testutils.Equal(t, "211535239", r.UnitSteps.String(), "unit_steps")
+	testutils.Equal(t, "45282", r.Fee.String(), "fee")
+	testutils.Equal(t, "spend", r.Purpose, "purpose")
 	mockJSONEq(t, "datum_value", r.DatumValue, `{"int": 666}`)
 }
 
@@ -41,10 +41,10 @@ func TestMockGetScriptInfo(t *testing.T) {
 	mockNoErr(t, err)
 	mockExpect(t, capture, "POST", "/script_info", nil, `{"_script_hashes": ["`+string(mockScript)+`"]}`)
 	mockLen(t, "data", res.Data, 1)
-	mockEq(t, "script_hash", res.Data[0].ScriptHash, mockScript)
-	mockEq(t, "type", res.Data[0].Type, "plutusV1")
-	mockEq(t, "creation_tx_hash", res.Data[0].CreationTxHash, koios.TxHash("255f061502ad83230351fbcf2d9fade1b5d118d332f92c9861075010a1fe3fbe"))
-	mockEq(t, "size", res.Data[0].Size, uint(2039))
+	testutils.Equal(t, mockScript, res.Data[0].ScriptHash, "script_hash")
+	testutils.Equal(t, "plutusV1", res.Data[0].Type, "type")
+	testutils.Equal(t, koios.TxHash("255f061502ad83230351fbcf2d9fade1b5d118d332f92c9861075010a1fe3fbe"), res.Data[0].CreationTxHash, "creation_tx_hash")
+	testutils.Equal(t, uint(2039), res.Data[0].Size, "size")
 }
 
 func TestMockGetReferenceScriptUTxOs(t *testing.T) {
@@ -53,14 +53,12 @@ func TestMockGetReferenceScriptUTxOs(t *testing.T) {
 	mockNoErr(t, err)
 	mockExpect(t, capture, "POST", "/reference_script_utxos", nil, `{"_script_hashes": ["`+string(mockScript)+`"]}`)
 	mockLen(t, "data", res.Data, 1)
-	mockEq(t, "script_hash", res.Data[0].ScriptHash, mockScript)
-	mockEq(t, "tx_hash", res.Data[0].TxHash, koios.TxHash("f144a8264acf4bdfe2e1241170969c930d64ab6b0996a4a45237b623f1dd670e"))
-	mockEq(t, "tx_index", res.Data[0].TxIndex, 0)
+	testutils.Equal(t, mockScript, res.Data[0].ScriptHash, "script_hash")
+	testutils.Equal(t, koios.TxHash("f144a8264acf4bdfe2e1241170969c930d64ab6b0996a4a45237b623f1dd670e"), res.Data[0].TxHash, "tx_hash")
+	testutils.Equal(t, 0, res.Data[0].TxIndex, "tx_index")
 
 	_, err = client.GetReferenceScriptUTxOs(context.Background(), nil, nil)
-	if !errors.Is(err, koios.ErrNoScriptHash) {
-		t.Errorf("err = %v, want ErrNoScriptHash", err)
-	}
+	testutils.ErrorIs(t, err, koios.ErrNoScriptHash)
 }
 
 func TestMockGetScriptUtxos(t *testing.T) {
@@ -69,6 +67,6 @@ func TestMockGetScriptUtxos(t *testing.T) {
 	mockNoErr(t, err)
 	mockExpect(t, capture, "GET", "/script_utxos", map[string]string{"_script_hash": string(mockScript), "_extended": "true"}, "")
 	mockLen(t, "data", res.Data, 1)
-	mockEq(t, "stake_address", res.Data[0].StakeAddress, mockStake)
-	mockEq(t, "reference_script.type", res.Data[0].ReferenceScript.Type, "plutusV1")
+	testutils.Equal(t, mockStake, res.Data[0].StakeAddress, "stake_address")
+	testutils.Equal(t, "plutusV1", res.Data[0].ReferenceScript.Type, "reference_script.type")
 }

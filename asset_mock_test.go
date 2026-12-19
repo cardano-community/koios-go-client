@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	koios "github.com/cardano-community/koios-go-client/v5"
+	"github.com/happy-sdk/happy/pkg/devel/testutils"
 )
 
 const (
@@ -26,8 +27,8 @@ func TestMockGetAssets(t *testing.T) {
 		"_asset_name":   string(mockAssetName),
 	}, "")
 	mockLen(t, "data", res.Data, 1)
-	mockEq(t, "asset_name_ascii", res.Data[0].AssetNameASCII, "DONTSPAM")
-	mockEq(t, "fingerprint", res.Data[0].Fingerprint, koios.AssetFingerprint("asset1ua6pz3yd5mdka946z8jw2fld3f8d0mmxt75gv9"))
+	testutils.Equal(t, "DONTSPAM", res.Data[0].AssetNameASCII, "asset_name_ascii")
+	testutils.Equal(t, koios.AssetFingerprint("asset1ua6pz3yd5mdka946z8jw2fld3f8d0mmxt75gv9"), res.Data[0].Fingerprint, "fingerprint")
 
 	client, capture = mockClient(t, "asset_list")
 	_, err = client.GetAssets(context.Background(), mockPolicy, "", nil)
@@ -41,10 +42,10 @@ func TestMockGetAssetTokenRegistry(t *testing.T) {
 	mockNoErr(t, err)
 	mockExpect(t, capture, "GET", "/asset_token_registry", nil, "")
 	mockLen(t, "data", res.Data, 1)
-	mockEq(t, "policy_id", res.Data[0].PolicyID, mockPolicy)
-	mockEq(t, "asset_name_ascii", res.Data[0].AssetNameASCII, "DONTSPAM")
-	mockEq(t, "ticker", res.Data[0].Ticker, "MOB")
-	mockEq(t, "url", res.Data[0].URL, "https://www.rackmob.com/")
+	testutils.Equal(t, mockPolicy, res.Data[0].PolicyID, "policy_id")
+	testutils.Equal(t, "DONTSPAM", res.Data[0].AssetNameASCII, "asset_name_ascii")
+	testutils.Equal(t, "MOB", res.Data[0].Ticker, "ticker")
+	testutils.Equal(t, "https://www.rackmob.com/", res.Data[0].URL, "url")
 }
 
 func TestMockGetAssetInfo(t *testing.T) {
@@ -53,13 +54,13 @@ func TestMockGetAssetInfo(t *testing.T) {
 	mockNoErr(t, err)
 	mockExpect(t, capture, "POST", "/asset_info", nil, `{"_asset_list": [["`+string(mockPolicy)+`", ""]]}`)
 	mockLen(t, "data", res.Data, 1)
-	if res.Data[0].TokenRegistryMetadata == nil {
-		t.Fatal("token_registry_metadata is nil")
+	if !testutils.NotNil(t, res.Data[0].TokenRegistryMetadata, "token_registry_metadata is nil") {
+		return
 	}
-	mockEq(t, "token_registry_metadata.name", res.Data[0].TokenRegistryMetadata.Name, "Rackmob")
-	mockEq(t, "token_registry_metadata.ticker", res.Data[0].TokenRegistryMetadata.Ticker, "MOB")
-	mockEq(t, "mint_cnt", res.Data[0].MintCnt, 1)
-	mockEq(t, "burn_cnt", res.Data[0].BurnCnt, 5)
+	testutils.Equal(t, "Rackmob", res.Data[0].TokenRegistryMetadata.Name, "token_registry_metadata.name")
+	testutils.Equal(t, "MOB", res.Data[0].TokenRegistryMetadata.Ticker, "token_registry_metadata.ticker")
+	testutils.Equal(t, 1, res.Data[0].MintCnt, "mint_cnt")
+	testutils.Equal(t, 5, res.Data[0].BurnCnt, "burn_cnt")
 }
 
 func TestMockGetAssetSummary(t *testing.T) {
@@ -70,14 +71,14 @@ func TestMockGetAssetSummary(t *testing.T) {
 		"_asset_policy": string(mockPolicy),
 		"_asset_name":   string(mockAssetName),
 	}, "")
-	if res.Data == nil {
-		t.Fatal("data is nil")
+	if !testutils.NotNil(t, res.Data, "data is nil") {
+		return
 	}
-	mockEq(t, "policy_id", res.Data.PolicyID, mockPolicy)
-	mockEq(t, "total_transactions", res.Data.TotalTransactions, uint64(89416))
-	mockEq(t, "staked_wallets", res.Data.StakedWallets, uint64(548))
-	mockEq(t, "unstaked_addresses", res.Data.UnstakedAddresses, uint64(245))
-	mockEq(t, "addresses", res.Data.Addresses, uint64(812))
+	testutils.Equal(t, mockPolicy, res.Data.PolicyID, "policy_id")
+	testutils.Equal(t, uint64(89416), res.Data.TotalTransactions, "total_transactions")
+	testutils.Equal(t, uint64(548), res.Data.StakedWallets, "staked_wallets")
+	testutils.Equal(t, uint64(245), res.Data.UnstakedAddresses, "unstaked_addresses")
+	testutils.Equal(t, uint64(812), res.Data.Addresses, "addresses")
 }
 
 func TestMockGetAssetHistory(t *testing.T) {
@@ -88,20 +89,16 @@ func TestMockGetAssetHistory(t *testing.T) {
 		"_asset_policy": string(mockPolicy),
 		"_asset_name":   string(mockAssetName),
 	}, "")
-	if res.Data == nil {
-		t.Fatal("data is nil")
+	if !testutils.NotNil(t, res.Data, "data is nil") {
+		return
 	}
 	mockLen(t, "minting_txs", res.Data.MintingTXs, 1)
 	tx := res.Data.MintingTXs[0]
-	mockEq(t, "quantity", tx.Quantity.String(), "-10")
+	testutils.Equal(t, "-10", tx.Quantity.String(), "quantity")
 	mockLen(t, "metadata", tx.Metadata, 1)
 	var cip25 map[string]any
-	if err := json.Unmarshal(tx.Metadata[0], &cip25); err != nil {
-		t.Fatal(err)
-	}
-	if _, ok := cip25["721"]; !ok {
-		t.Errorf("metadata %s has no 721 label", tx.Metadata[0])
-	}
+	mockNoErr(t, json.Unmarshal(tx.Metadata[0], &cip25))
+	testutils.ContainsKey(t, cip25, "721", "metadata %s has no 721 label", tx.Metadata[0])
 }
 
 func TestMockGetAssetAddresses(t *testing.T) {
@@ -113,9 +110,9 @@ func TestMockGetAssetAddresses(t *testing.T) {
 		"_asset_name":   string(mockAssetName),
 	}, "")
 	mockLen(t, "data", res.Data, 1)
-	mockEq(t, "payment_address", res.Data[0].PaymentAddress, mockAddr)
-	mockEq(t, "stake_address", res.Data[0].StakeAddress, koios.Address("stake1u8yxtugdv63wxafy9d00nuz6hjyyp4qnggvc9a3vxh8yl0ckml2uz"))
-	mockEq(t, "quantity", res.Data[0].Quantity.String(), "23")
+	testutils.Equal(t, mockAddr, res.Data[0].PaymentAddress, "payment_address")
+	testutils.Equal(t, koios.Address("stake1u8yxtugdv63wxafy9d00nuz6hjyyp4qnggvc9a3vxh8yl0ckml2uz"), res.Data[0].StakeAddress, "stake_address")
+	testutils.Equal(t, "23", res.Data[0].Quantity.String(), "quantity")
 }
 
 func TestMockGetPolicyAssetAddresses(t *testing.T) {
@@ -124,8 +121,8 @@ func TestMockGetPolicyAssetAddresses(t *testing.T) {
 	mockNoErr(t, err)
 	mockExpect(t, capture, "GET", "/policy_asset_addresses", map[string]string{"_asset_policy": string(mockPolicy)}, "")
 	mockLen(t, "data", res.Data, 1)
-	mockEq(t, "asset_name", res.Data[0].AssetName, mockAssetName)
-	mockEq(t, "stake_address", res.Data[0].StakeAddress, koios.Address("stake1u8yxtugdv63wxafy9d00nuz6hjyyp4qnggvc9a3vxh8yl0ckml2uz"))
+	testutils.Equal(t, mockAssetName, res.Data[0].AssetName, "asset_name")
+	testutils.Equal(t, koios.Address("stake1u8yxtugdv63wxafy9d00nuz6hjyyp4qnggvc9a3vxh8yl0ckml2uz"), res.Data[0].StakeAddress, "stake_address")
 }
 
 func TestMockGetPolicyAssetMints(t *testing.T) {
@@ -134,10 +131,8 @@ func TestMockGetPolicyAssetMints(t *testing.T) {
 	mockNoErr(t, err)
 	mockExpect(t, capture, "GET", "/policy_asset_mints", map[string]string{"_asset_policy": string(mockPolicy)}, "")
 	mockLen(t, "data", res.Data, 1)
-	mockEq(t, "mint_cnt", res.Data[0].MintCNT, uint(1))
-	mockEq(t, "burn_cnt", res.Data[0].BurnCNT, uint(5))
-	mockEq(t, "total_supply", res.Data[0].TotalSupply.String(), "35000")
-	if len(res.Data[0].MintingTxMetadata) == 0 {
-		t.Error("minting_tx_metadata is empty")
-	}
+	testutils.Equal(t, uint(1), res.Data[0].MintCNT, "mint_cnt")
+	testutils.Equal(t, uint(5), res.Data[0].BurnCNT, "burn_cnt")
+	testutils.Equal(t, "35000", res.Data[0].TotalSupply.String(), "total_supply")
+	testutils.NotEqual(t, 0, len(res.Data[0].MintingTxMetadata), "minting_tx_metadata is empty")
 }

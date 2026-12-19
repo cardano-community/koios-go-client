@@ -6,10 +6,10 @@ package koios_test
 
 import (
 	"context"
-	"errors"
 	"testing"
 
 	koios "github.com/cardano-community/koios-go-client/v5"
+	"github.com/happy-sdk/happy/pkg/devel/testutils"
 )
 
 const (
@@ -20,10 +20,10 @@ const (
 
 func checkMockAddressTx(t *testing.T, tx koios.AddressTx) {
 	t.Helper()
-	mockEq(t, "tx_hash", tx.TxHash, mockTxHash)
-	mockEq(t, "epoch_no", tx.EpochNo, koios.EpochNo(117))
-	mockEq(t, "block_height", tx.BlockHeight, uint64(1794506))
-	mockEq(t, "block_time", tx.BlockTime.Unix(), int64(1704757130))
+	testutils.Equal(t, mockTxHash, tx.TxHash, "tx_hash")
+	testutils.Equal(t, koios.EpochNo(117), tx.EpochNo, "epoch_no")
+	testutils.Equal(t, uint64(1794506), tx.BlockHeight, "block_height")
+	testutils.Equal(t, int64(1704757130), tx.BlockTime.Unix(), "block_time")
 }
 
 func TestMockGetAddressTxs(t *testing.T) {
@@ -40,9 +40,7 @@ func TestMockGetAddressTxs(t *testing.T) {
 	mockExpect(t, capture, "POST", "/address_txs", nil, `{"_addresses": ["`+string(mockAddr)+`"]}`)
 
 	_, err = client.GetAddressTxs(context.Background(), nil, 0, nil)
-	if !errors.Is(err, koios.ErrNoAddress) {
-		t.Errorf("err = %v, want ErrNoAddress", err)
-	}
+	testutils.ErrorIs(t, err, koios.ErrNoAddress)
 }
 
 func TestMockGetCredentialTxs(t *testing.T) {
@@ -55,9 +53,7 @@ func TestMockGetCredentialTxs(t *testing.T) {
 	checkMockAddressTx(t, res.Data[0])
 
 	_, err = client.GetCredentialTxs(context.Background(), nil, 0, nil)
-	if !errors.Is(err, koios.ErrNoAddress) {
-		t.Errorf("err = %v, want ErrNoAddress", err)
-	}
+	testutils.ErrorIs(t, err, koios.ErrNoAddress)
 }
 
 func TestMockGetCredentialUTxOs(t *testing.T) {
@@ -67,13 +63,11 @@ func TestMockGetCredentialUTxOs(t *testing.T) {
 	mockExpect(t, capture, "POST", "/credential_utxos", nil,
 		`{"_payment_credentials": ["`+string(mockCred)+`"], "_extended": true}`)
 	mockLen(t, "data", res.Data, 1)
-	mockEq(t, "tx_hash", res.Data[0].TxHash, mockTxHash)
-	mockEq(t, "payment_cred", res.Data[0].PaymentCred, mockCred)
+	testutils.Equal(t, mockTxHash, res.Data[0].TxHash, "tx_hash")
+	testutils.Equal(t, mockCred, res.Data[0].PaymentCred, "payment_cred")
 
 	_, err = client.GetCredentialUTxOs(context.Background(), nil, false, nil)
-	if !errors.Is(err, koios.ErrNoCredentialsProvided) {
-		t.Errorf("err = %v, want ErrNoCredentialsProvided", err)
-	}
+	testutils.ErrorIs(t, err, koios.ErrNoCredentialsProvided)
 }
 
 const mockAddressAssetsFixture = `[{
@@ -90,21 +84,17 @@ func TestMockGetAddressesAssets(t *testing.T) {
 	mockNoErr(t, err)
 	mockExpect(t, capture, "POST", "/address_assets", nil, `{"_addresses": ["`+string(mockAddr)+`"]}`)
 	mockLen(t, "data", res.Data, 1)
-	mockEq(t, "address", res.Data[0].Address, mockAddr)
-	mockEq(t, "policy_id", res.Data[0].PolicyID, mockPolicy)
-	mockEq(t, "asset_name", res.Data[0].AssetName, mockAssetName)
-	mockEq(t, "quantity", res.Data[0].Quantity.String(), "42")
+	testutils.Equal(t, mockAddr, res.Data[0].Address, "address")
+	testutils.Equal(t, mockPolicy, res.Data[0].PolicyID, "policy_id")
+	testutils.Equal(t, mockAssetName, res.Data[0].AssetName, "asset_name")
+	testutils.Equal(t, "42", res.Data[0].Quantity.String(), "quantity")
 
 	_, err = client.GetAddressesAssets(context.Background(), nil, nil)
-	if !errors.Is(err, koios.ErrNoAddress) {
-		t.Errorf("err = %v, want ErrNoAddress", err)
-	}
+	testutils.ErrorIs(t, err, koios.ErrNoAddress)
 
 	client, _ = mockClientRaw(t, `[]`)
 	_, err = client.GetAddressesAssets(context.Background(), []koios.Address{mockAddr}, nil)
-	if !errors.Is(err, koios.ErrNoData) {
-		t.Errorf("empty response: err = %v, want ErrNoData", err)
-	}
+	testutils.ErrorIs(t, err, koios.ErrNoData, "empty response")
 }
 
 func TestMockGetAddressAssets(t *testing.T) {
@@ -112,22 +102,18 @@ func TestMockGetAddressAssets(t *testing.T) {
 	res, err := client.GetAddressAssets(context.Background(), mockAddr, nil)
 	mockNoErr(t, err)
 	mockExpect(t, capture, "POST", "/address_assets", nil, `{"_addresses": ["`+string(mockAddr)+`"]}`)
-	if res.Data == nil {
-		t.Fatal("data is nil")
+	if !testutils.NotNil(t, res.Data, "data is nil") {
+		return
 	}
-	mockEq(t, "address", res.Data.Address, mockAddr)
-	mockEq(t, "asset_name", res.Data.AssetName, mockAssetName)
+	testutils.Equal(t, mockAddr, res.Data.Address, "address")
+	testutils.Equal(t, mockAssetName, res.Data.AssetName, "asset_name")
 
 	_, err = client.GetAddressAssets(context.Background(), "", nil)
-	if !errors.Is(err, koios.ErrNoAddress) {
-		t.Errorf("err = %v, want ErrNoAddress", err)
-	}
+	testutils.ErrorIs(t, err, koios.ErrNoAddress)
 
 	client, _ = mockClientRaw(t, `[]`)
 	_, err = client.GetAddressAssets(context.Background(), mockAddr, nil)
-	if !errors.Is(err, koios.ErrNoData) {
-		t.Errorf("empty response: err = %v, want ErrNoData", err)
-	}
+	testutils.ErrorIs(t, err, koios.ErrNoData, "empty response")
 }
 
 func TestMockGetAssetTxs(t *testing.T) {
@@ -158,9 +144,9 @@ func TestMockGetPolicyAssetInfo(t *testing.T) {
 	mockNoErr(t, err)
 	mockExpect(t, capture, "GET", "/policy_asset_info", map[string]string{"_asset_policy": string(mockPolicy)}, "")
 	mockLen(t, "data", res.Data, 1)
-	mockEq(t, "policy_id", res.Data[0].PolicyID, mockPolicy)
-	mockEq(t, "asset_name", res.Data[0].AssetName, mockAssetName)
-	mockEq(t, "total_supply", res.Data[0].TotalSupply.String(), "35000")
+	testutils.Equal(t, mockPolicy, res.Data[0].PolicyID, "policy_id")
+	testutils.Equal(t, mockAssetName, res.Data[0].AssetName, "asset_name")
+	testutils.Equal(t, "35000", res.Data[0].TotalSupply.String(), "total_supply")
 }
 
 func TestMockGetPolicyAssetList(t *testing.T) {
@@ -174,10 +160,10 @@ func TestMockGetPolicyAssetList(t *testing.T) {
 	mockNoErr(t, err)
 	mockExpect(t, capture, "GET", "/policy_asset_list", map[string]string{"_asset_policy": string(mockPolicy)}, "")
 	mockLen(t, "data", res.Data, 1)
-	mockEq(t, "asset_name", res.Data[0].AssetName, mockAssetName)
-	mockEq(t, "fingerprint", res.Data[0].Fingerprint, koios.AssetFingerprint("asset1ua6pz3yd5mdka946z8jw2fld3f8d0mmxt75gv9"))
-	mockEq(t, "total_supply", res.Data[0].TotalSupply.String(), "35000")
-	mockEq(t, "decimals", res.Data[0].Decimals, uint8(6))
+	testutils.Equal(t, mockAssetName, res.Data[0].AssetName, "asset_name")
+	testutils.Equal(t, koios.AssetFingerprint("asset1ua6pz3yd5mdka946z8jw2fld3f8d0mmxt75gv9"), res.Data[0].Fingerprint, "fingerprint")
+	testutils.Equal(t, "35000", res.Data[0].TotalSupply.String(), "total_supply")
+	testutils.Equal(t, uint8(6), res.Data[0].Decimals, "decimals")
 }
 
 func TestMockGetAssetUTxOs(t *testing.T) {
@@ -191,17 +177,15 @@ func TestMockGetAssetUTxOs(t *testing.T) {
 	mockExpect(t, capture, "POST", "/asset_utxos", nil,
 		`{"_asset_list": [["`+string(mockPolicy)+`", "`+string(mockAssetName)+`"], ["`+string(mockPolicy)+`", ""]]}`)
 	mockLen(t, "data", res.Data, 1)
-	mockEq(t, "tx_hash", res.Data[0].TxHash, mockTxHash)
-	mockEq(t, "address", res.Data[0].Address, mockAddr)
-	mockEq(t, "value", res.Data[0].Value.String(), "157832856")
-	mockEq(t, "block_height", res.Data[0].BlockHeight, uint64(1794506))
+	testutils.Equal(t, mockTxHash, res.Data[0].TxHash, "tx_hash")
+	testutils.Equal(t, mockAddr, res.Data[0].Address, "address")
+	testutils.Equal(t, "157832856", res.Data[0].Value.String(), "value")
+	testutils.Equal(t, uint64(1794506), res.Data[0].BlockHeight, "block_height")
 
 	capture.Method = ""
 	_, err = client.GetAssetUTxOs(context.Background(), []koios.Asset{{AssetName: mockAssetName}}, nil)
-	if !errors.Is(err, koios.ErrAsset) {
-		t.Errorf("err = %v, want ErrAsset", err)
-	}
-	mockEq(t, "request sent", capture.Method, "")
+	testutils.ErrorIs(t, err, koios.ErrAsset)
+	testutils.Equal(t, "", capture.Method, "request sent")
 }
 
 func TestMockGetAssetNftAddress(t *testing.T) {
@@ -212,10 +196,10 @@ func TestMockGetAssetNftAddress(t *testing.T) {
 		"_asset_policy": string(mockPolicy),
 		"_asset_name":   string(mockAssetName),
 	}, "")
-	if res.Data == nil {
-		t.Fatal("data is nil")
+	if !testutils.NotNil(t, res.Data, "data is nil") {
+		return
 	}
-	mockEq(t, "payment_address", *res.Data, mockAddr)
+	testutils.Equal(t, mockAddr, *res.Data, "payment_address")
 
 	_, err = client.GetAssetNftAddress(context.Background(), mockPolicy, "", nil)
 	mockNoErr(t, err)
@@ -224,9 +208,7 @@ func TestMockGetAssetNftAddress(t *testing.T) {
 	client, _ = mockClientRaw(t, `[]`)
 	res, err = client.GetAssetNftAddress(context.Background(), mockPolicy, mockAssetName, nil)
 	mockNoErr(t, err)
-	if res.Data != nil {
-		t.Errorf("data = %v, want nil for empty response", *res.Data)
-	}
+	testutils.Nil(t, res.Data, "data must be nil for empty response")
 }
 
 const mockBlockTxsFixture = `[{
@@ -240,12 +222,10 @@ func TestMockGetBlocks(t *testing.T) {
 	res, err := client.GetBlocks(context.Background(), nil)
 	mockNoErr(t, err)
 	mockExpect(t, capture, "GET", "/blocks", nil, "")
-	if len(res.Data) == 0 {
-		t.Fatal("no blocks decoded")
+	if !testutils.NotEqual(t, 0, len(res.Data), "no blocks decoded") {
+		return
 	}
-	if res.Data[0].Hash == "" {
-		t.Error("hash not decoded")
-	}
+	testutils.NotEqual(t, "", res.Data[0].Hash, "hash not decoded")
 }
 
 func TestMockGetBlockInfo(t *testing.T) {
@@ -253,14 +233,12 @@ func TestMockGetBlockInfo(t *testing.T) {
 	res, err := client.GetBlockInfo(context.Background(), mockBlockHash, nil)
 	mockNoErr(t, err)
 	mockExpect(t, capture, "POST", "/block_info", nil, `{"_block_hashes": ["`+string(mockBlockHash)+`"]}`)
-	mockEq(t, "era", res.Data.Era, "Conway")
-	mockEq(t, "height", res.Data.Height, 1794506)
+	testutils.Equal(t, "Conway", res.Data.Era, "era")
+	testutils.Equal(t, 1794506, res.Data.Height, "height")
 
 	client, _ = mockClientRaw(t, `[]`)
 	_, err = client.GetBlockInfo(context.Background(), mockBlockHash, nil)
-	if !errors.Is(err, koios.ErrResponse) {
-		t.Errorf("empty response: err = %v, want ErrResponse", err)
-	}
+	testutils.ErrorIs(t, err, koios.ErrResponse, "empty response")
 }
 
 func TestMockGetBlocksTxs(t *testing.T) {
@@ -269,11 +247,11 @@ func TestMockGetBlocksTxs(t *testing.T) {
 	mockNoErr(t, err)
 	mockExpect(t, capture, "POST", "/block_txs", nil, `{"_block_hashes": ["`+string(mockBlockHash)+`"]}`)
 	mockLen(t, "data", res.Data, 1)
-	mockEq(t, "block_hash", res.Data[0].BlockHash, mockBlockHash)
-	mockEq(t, "tx_hash", res.Data[0].TxHashes, mockTxHash)
-	mockEq(t, "epoch_no", res.Data[0].EpochNo, koios.EpochNo(117))
-	mockEq(t, "block_height", res.Data[0].BlockHeight, uint(1794506))
-	mockEq(t, "block_time", res.Data[0].BlockTime.Unix(), int64(1704757130))
+	testutils.Equal(t, mockBlockHash, res.Data[0].BlockHash, "block_hash")
+	testutils.Equal(t, mockTxHash, res.Data[0].TxHashes, "tx_hash")
+	testutils.Equal(t, koios.EpochNo(117), res.Data[0].EpochNo, "epoch_no")
+	testutils.Equal(t, uint(1794506), res.Data[0].BlockHeight, "block_height")
+	testutils.Equal(t, int64(1704757130), res.Data[0].BlockTime.Unix(), "block_time")
 }
 
 func TestMockGetBlockTxs(t *testing.T) {
@@ -281,11 +259,9 @@ func TestMockGetBlockTxs(t *testing.T) {
 	res, err := client.GetBlockTxs(context.Background(), mockBlockHash, nil)
 	mockNoErr(t, err)
 	mockExpect(t, capture, "POST", "/block_txs", nil, `{"_block_hashes": ["`+string(mockBlockHash)+`"]}`)
-	mockEq(t, "tx_hash", res.Data.TxHashes, mockTxHash)
+	testutils.Equal(t, mockTxHash, res.Data.TxHashes, "tx_hash")
 
 	client, _ = mockClientRaw(t, `[]`)
 	_, err = client.GetBlockTxs(context.Background(), mockBlockHash, nil)
-	if !errors.Is(err, koios.ErrNoData) {
-		t.Errorf("empty response: err = %v, want ErrNoData", err)
-	}
+	testutils.ErrorIs(t, err, koios.ErrNoData, "empty response")
 }
