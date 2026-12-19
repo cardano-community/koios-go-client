@@ -5,8 +5,10 @@
 package koios
 
 import (
+	"bufio"
 	"compress/flate"
 	"compress/gzip"
+	"compress/zlib"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -110,11 +112,32 @@ func ReadResponseBody(rsp *http.Response) (body []byte, err error) {
 			return nil, err
 		}
 	} else if rsp.Header.Get("Content-Encoding") == "deflate" {
-		rb = flate.NewReader(rsp.Body)
+		br := bufio.NewReader(rsp.Body)
+		var dr io.ReadCloser
+		if isZlibHeader(br) {
+			// "deflate" in HTTP is the zlib format (RFC 9110, RFC 1950).
+			if dr, err = zlib.NewReader(br); err != nil {
+				return nil, err
+			}
+		} else {
+			// Some servers send a raw DEFLATE stream.
+			dr = flate.NewReader(br)
+		}
+		rb = dr
 		defer func() { _ = rb.Close() }() // body is only drained
 	}
 
 	return io.ReadAll(rb)
+}
+
+// isZlibHeader reports whether r starts with a valid zlib header without
+// consuming any input.
+func isZlibHeader(r *bufio.Reader) bool {
+	h, err := r.Peek(2)
+	if err != nil {
+		return false
+	}
+	return h[0]&0x0f == 8 && (uint(h[0])<<8|uint(h[1]))%31 == 0
 }
 
 // ReadAndUnmarshalResponse is helper to unmarchal json responses.
