@@ -85,3 +85,23 @@ func TestGetTokenAuthInfo(t *testing.T) {
 		})
 	}
 }
+
+func TestAuthTierString(t *testing.T) {
+	var _ koios.AuthTier = koios.AuthTierPublic
+	var _ koios.AuthTier = koios.AutTierFree //nolint:staticcheck // deprecated alias
+	for tier, want := range map[koios.AuthTier]string{
+		koios.AuthTierPublic:  "public",
+		koios.AuthTierFree:    "free",
+		koios.AuthTierPro:     "pro",
+		koios.AuthTierPremium: "premium",
+		koios.AuthTierCustom:  "custom",
+		koios.AuthTier(99):    "unknown",
+	} {
+		if got := tier.String(); got != want {
+			t.Errorf("tier %d: got %q, want %q", tier, got, want)
+		}
+	}
+	if koios.AutTierPublic != koios.AuthTierPublic || koios.AutTierFree != koios.AuthTierFree { //nolint:staticcheck
+		t.Error("deprecated aliases differ")
+	}
+}

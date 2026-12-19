@@ -78,10 +78,10 @@ func (a *AuthInfo) MarshalJSON() ([]byte, error) {
 type AuthTier uint8
 
 const (
-	// AutTierPublic gives everyone Free access to our API services so everyone is ready to start building.
-	AutTierPublic = iota
-	// AutTierFree Once familiar with our platform, consider our Advanced solution for "production ready" deployment.
-	AutTierFree
+	// AuthTierPublic gives everyone Free access to our API services so everyone is ready to start building.
+	AuthTierPublic AuthTier = iota
+	// AuthTierFree Once familiar with our platform, consider our Advanced solution for "production ready" deployment.
+	AuthTierFree
 	// AuthTierPro Enhanced resource capabilities that enable you to develop your application with ease.
 	AuthTierPro
 	// AuthTierPremium Top-notch resource capabilities, allowing you to relax and not worry about resource consumption.
@@ -90,11 +90,19 @@ const (
 	AuthTierCustom
 )
 
+// Deprecated aliases for the misspelled names shipped in v4.
+const (
+	// Deprecated: use AuthTierPublic.
+	AutTierPublic = AuthTierPublic
+	// Deprecated: use AuthTierFree.
+	AutTierFree = AuthTierFree
+)
+
 func (at AuthTier) String() string {
 	switch at {
-	case AutTierPublic:
+	case AuthTierPublic:
 		return "public"
-	case AutTierFree:
+	case AuthTierFree:
 		return "free"
 	case AuthTierPro:
 		return "pro"
@@ -109,9 +117,9 @@ func (at AuthTier) String() string {
 
 func (at AuthTier) MaxRequest() uint {
 	switch at {
-	case AutTierPublic:
+	case AuthTierPublic:
 		return 5000
-	case AutTierFree:
+	case AuthTierFree:
 		return 50000
 	case AuthTierPro:
 		return 500000
@@ -126,7 +134,7 @@ func (at AuthTier) MaxRequest() uint {
 
 func (at AuthTier) MaxRPS() uint {
 	switch at {
-	case AutTierPublic, AutTierFree:
+	case AuthTierPublic, AuthTierFree:
 		return 10
 	case AuthTierPro:
 		return 25
@@ -141,7 +149,7 @@ func (at AuthTier) MaxRPS() uint {
 
 func (at AuthTier) MaxQueryTimeout() time.Duration {
 	switch at {
-	case AutTierPublic, AutTierFree:
+	case AuthTierPublic, AuthTierFree:
 		return 30 * time.Second
 	case AuthTierPro:
 		return time.Minute
@@ -156,7 +164,7 @@ func (at AuthTier) MaxQueryTimeout() time.Duration {
 
 func (at AuthTier) CORSRestricted() bool {
 	switch at {
-	case AutTierPublic:
+	case AuthTierPublic:
 		return true
 	default:
 		return false
