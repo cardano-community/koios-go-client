@@ -58,6 +58,7 @@ var (
 	ErrHTTPClientTimeoutSetting = errors.New("http.Client.Timeout should never be 0 in production")
 	ErrHTTPClientChange         = errors.New("http.Client can only be set as option to koios.New")
 	ErrOriginSet                = errors.New("origin can only be set as option to koios.New")
+	ErrInvalidPort              = errors.New("port must be between 1-65535")
 	ErrRateLimitRange           = errors.New("rate limit must be between 1-255 requests per sec")
 	ErrResponseIsNotJSON        = errors.New("got non json response")
 	ErrNoBlockHash              = errors.New("missing block hash(es)")

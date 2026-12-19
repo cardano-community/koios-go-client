@@ -5,7 +5,6 @@
 package koios
 
 import (
-	"fmt"
 	"net/http"
 	"net/url"
 	"time"
@@ -26,11 +25,8 @@ type (
 func Host(host string) Option {
 	return Option{
 		apply: func(c *Client) error {
-			if c.url.Port() == "" || c.url.Port() == "80" || c.url.Port() == "443" {
-				c.url.Host = host
-			} else {
-				c.url.Host = fmt.Sprint(host, ":", c.url.Port())
-			}
+			c.url.Host = host
+			c.syncPort()
 			return nil
 		},
 	}
@@ -53,9 +49,11 @@ func APIVersion(version string) Option {
 func Port(port uint16) Option {
 	return Option{
 		apply: func(c *Client) error {
-			if port >= 80 && port != 443 {
-				c.url.Host = fmt.Sprint(c.url.Hostname(), ":", port)
+			if port == 0 {
+				return ErrInvalidPort
 			}
+			c.port = port
+			c.syncPort()
 			return nil
 		},
 	}
@@ -70,6 +68,7 @@ func Scheme(scheme string) Option {
 			if scheme != "http" && scheme != "https" {
 				return ErrSchema
 			}
+			c.syncPort()
 			return nil
 		},
 	}

@@ -29,6 +29,8 @@ type (
 		commonHeaders   http.Header
 		locked          bool
 		auth            *AuthInfo
+		// port is the explicitly configured port, 0 when none.
+		port uint16
 	}
 )
 
@@ -37,6 +39,7 @@ func (c *Client) WithOptions(opts ...Option) (*Client, error) {
 	nc := &Client{
 		r:               c.r,
 		reqStatsEnabled: c.reqStatsEnabled,
+		port:            c.port,
 		commonHeaders:   c.commonHeaders.Clone(),
 	}
 	u, uerr := url.Parse(c.url.String())
@@ -273,4 +276,23 @@ func (c *Client) setBaseURL(schema, host, version string, port uint16) error {
 	}
 	c.url = u
 	return nil
+}
+
+// syncPort writes the explicitly configured port into the base URL host.
+// The port is omitted when it is the default of the URL scheme
+// (80 for http, 443 for https), so the result does not depend on the
+// order in which Scheme and Port options are applied.
+func (c *Client) syncPort() {
+	hostname := c.url.Hostname()
+	if c.port == 0 {
+		return
+	}
+	if strings.Contains(hostname, ":") {
+		hostname = "[" + hostname + "]"
+	}
+	if (c.url.Scheme == "http" && c.port == 80) || (c.url.Scheme == "https" && c.port == 443) {
+		c.url.Host = hostname
+		return
+	}
+	c.url.Host = fmt.Sprint(hostname, ":", c.port)
 }

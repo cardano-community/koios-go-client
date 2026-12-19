@@ -85,3 +85,52 @@ func TestTimeoutDoesNotMutateUserClient(t *testing.T) {
 	testutils.Equal(t, 7*time.Second, user.Timeout)
 	testutils.True(t, user.Transport == nil, "user transport must stay untouched")
 }
+
+func TestPortOption(t *testing.T) {
+	cases := []struct {
+		scheme string
+		port   uint16
+		want   string
+	}{
+		{"https", 443, "https://api.koios.rest/api/v1/"},
+		{"https", 80, "https://api.koios.rest:80/api/v1/"},
+		{"http", 80, "http://api.koios.rest/api/v1/"},
+		{"http", 443, "http://api.koios.rest:443/api/v1/"},
+		{"https", 1, "https://api.koios.rest:1/api/v1/"},
+		{"https", 79, "https://api.koios.rest:79/api/v1/"},
+		{"https", 65535, "https://api.koios.rest:65535/api/v1/"},
+	}
+	for _, tc := range cases {
+		// Port after Scheme, Scheme after Port, and via WithOptions.
+		orders := map[string][]Option{
+			"scheme,port": {Scheme(tc.scheme), Port(tc.port)},
+			"port,scheme": {Port(tc.port), Scheme(tc.scheme)},
+		}
+		for name, opts := range orders {
+			c, err := New(opts...)
+			if !testutils.NoError(t, err) {
+				return
+			}
+			testutils.Equal(t, tc.want, c.BaseURL(), "New %s %s:%d", name, tc.scheme, tc.port)
+
+			base, err := New(Port(8080))
+			if !testutils.NoError(t, err) {
+				return
+			}
+			c2, err := base.WithOptions(opts...)
+			if !testutils.NoError(t, err) {
+				return
+			}
+			testutils.Equal(t, tc.want, c2.BaseURL(), "WithOptions %s %s:%d", name, tc.scheme, tc.port)
+		}
+	}
+
+	_, err := New(Port(0))
+	testutils.Equal(t, ErrInvalidPort, err, "New port 0")
+	base, err := New(Port(8080))
+	if !testutils.NoError(t, err) {
+		return
+	}
+	_, err = base.WithOptions(Port(0))
+	testutils.Equal(t, ErrInvalidPort, err, "WithOptions port 0")
+}
