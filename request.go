@@ -36,10 +36,12 @@ func (ro *RequestOptions) QueryAdd(key, val string) {
 }
 
 // QueryApply sets all values from provided query.
+// Existing values of each applied key are replaced by all of its provided values.
 func (ro *RequestOptions) QueryApply(h url.Values) {
 	for k, vv := range h {
+		ro.query.Del(k)
 		for _, v := range vv {
-			ro.QuerySet(k, v)
+			ro.QueryAdd(k, v)
 		}
 	}
 }
@@ -57,10 +59,12 @@ func (ro *RequestOptions) HeaderAdd(key, val string) {
 }
 
 // HeadersApply sets all values from provided header.
+// Existing values of each applied key are replaced by all of its provided values.
 func (ro *RequestOptions) HeaderApply(h http.Header) {
 	for k, vv := range h {
+		ro.headers.Del(k)
 		for _, v := range vv {
-			ro.HeaderSet(k, v)
+			ro.HeaderAdd(k, v)
 		}
 	}
 }
@@ -71,13 +75,9 @@ func (ro *RequestOptions) Clone() *RequestOptions {
 		headers:       ro.headers.Clone(),
 		page:          ro.page,
 		pageSize:      ro.pageSize,
-		query:         ro.query,
+		query:         cloneValues(ro.query),
 		requestsToday: ro.requestsToday,
 		locked:        false,
-	}
-	q := url.Values{}
-	for k, v := range ro.query {
-		q[k] = v
 	}
 	return opts
 }
@@ -134,3 +134,11 @@ func payloadReader(v any) io.Reader {
 type failedReader struct{ err error }
 
 func (r *failedReader) Read([]byte) (int, error) { return 0, r.err }
+
+func cloneValues(v url.Values) url.Values {
+	c := make(url.Values, len(v))
+	for k, vv := range v {
+		c[k] = append([]string(nil), vv...)
+	}
+	return c
+}
