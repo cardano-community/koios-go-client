@@ -123,6 +123,11 @@ func ReadAndUnmarshalResponse(rsp *http.Response, res *Response, dest any) error
 		return fmt.Errorf("%w: got no response", ErrResponse)
 	}
 	body, err := ReadResponseBody(rsp)
+	if rsp.StatusCode == http.StatusNoContent && err == nil && len(body) == 0 {
+		// 204 carries no body by definition: an empty result, not an error.
+		defer res.ready()
+		return nil
+	}
 	if !strings.Contains(rsp.Header.Get("Content-Type"), "json") {
 		return fmt.Errorf("%w: %s", ErrResponseIsNotJSON, string(body))
 	}

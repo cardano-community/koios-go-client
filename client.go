@@ -183,7 +183,7 @@ func (c *Client) request(
 		res.applyRsp(rsp)
 	}
 
-	if rsp.StatusCode > http.StatusAccepted {
+	if rsp.StatusCode < http.StatusOK || rsp.StatusCode >= http.StatusMultipleChoices {
 		rerr := fmt.Errorf("%w: %s", ErrResponse, rsp.Status)
 		// Drain and close the body so the connection is released, then hand
 		// the buffered bytes back for callers that read the error themselves.

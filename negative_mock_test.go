@@ -143,3 +143,34 @@ func TestMockHTMLErrorBodyKeepsStatus(t *testing.T) {
 		t.Fatalf("status missing from message: %q", res.Error.Message)
 	}
 }
+
+func TestMockPartialContentDecodes(t *testing.T) {
+	client := mockStatusClient(t, http.StatusPartialContent, `[{"drep_id":"drep1"}]`)
+	res, err := client.GetDRepList(context.Background(), nil)
+	if err != nil {
+		t.Fatalf("206 must not be an error, got %v", err)
+	}
+	if len(res.Data) != 1 {
+		t.Fatalf("want 1 item, got %d", len(res.Data))
+	}
+}
+
+func TestMockNoContentIsNotAnError(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	t.Cleanup(srv.Close)
+	u, _ := url.Parse(srv.URL)
+	port, _ := strconv.ParseUint(u.Port(), 10, 16)
+	client, err := koios.New(koios.Host(u.Hostname()), koios.Port(uint16(port)), koios.Scheme("http"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	res, err := client.GetDRepList(context.Background(), nil)
+	if err != nil {
+		t.Fatalf("204 must not return an error, got %v", err)
+	}
+	if res != nil && len(res.Data) != 0 {
+		t.Fatalf("want empty result, got %d", len(res.Data))
+	}
+}
