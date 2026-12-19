@@ -31,7 +31,7 @@ func TestVersionAndUserAgent(t *testing.T) {
 	t.Cleanup(srv.Close)
 	u, _ := url.Parse(srv.URL)
 	port, _ := strconv.ParseUint(u.Port(), 10, 16)
-	c, err := koios.New(koios.Scheme("http"), koios.Host(u.Hostname()), koios.Port(uint16(port)), koios.RateLimit(1000))
+	c, err := koios.New(koios.Scheme("http"), koios.Host(u.Hostname()), koios.Port(uint16(port)), koios.RateLimit(255))
 	mockNoErr(t, err)
 	_, _ = c.GetTip(context.Background(), nil)
 

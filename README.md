@@ -144,7 +144,7 @@ This library is thread-safe so you can freerly use same api client instance pass
 ```go
 func main() {
   api, _ := koios.New(
-    // limit client request 1 per second even though
+    // limit client to 1 request per second (burst of 1) even though
     // this example will send requests in goroutines.
     koios.RateLimit(1),
   )

@@ -108,16 +108,20 @@ func HTTPClient(client *http.Client) Option {
 	}
 }
 
-// RateLimit sets requests per second this client is allowed to create
-// and effectievely rate limits outgoing requests.
+// RateLimit sets the number of requests per second this client is allowed
+// to create and effectively rate limits outgoing requests.
+// The limiter refills reqps tokens per second and allows a burst of up to
+// reqps requests, so a client with RateLimit(10) may send 10 requests at
+// once and then sustains 10 requests per second.
+// reqps must be between 1 and 255, otherwise ErrRateLimitRange is returned.
 // Let's respect usage of the community provided resources.
 func RateLimit(reqps int) Option {
 	return Option{
 		apply: func(c *Client) error {
-			if reqps == 0 {
+			if reqps < 1 || reqps > 255 {
 				return ErrRateLimitRange
 			}
-			c.r = rate.NewLimiter(rate.Every(time.Second), reqps)
+			c.r = rate.NewLimiter(rate.Limit(reqps), reqps)
 			return nil
 		},
 	}
