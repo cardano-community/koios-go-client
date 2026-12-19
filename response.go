@@ -105,13 +105,13 @@ func ReadResponseBody(rsp *http.Response) (body []byte, err error) {
 
 	if strings.Contains(rsp.Header.Get("Content-Encoding"), "gzip") {
 		if rb, err = gzip.NewReader(rsp.Body); err == nil {
-			defer rb.Close()
+			defer func() { _ = rb.Close() }() // body is only drained
 		} else {
 			return nil, err
 		}
 	} else if rsp.Header.Get("Content-Encoding") == "deflate" {
 		rb = flate.NewReader(rsp.Body)
-		defer rb.Close()
+		defer func() { _ = rb.Close() }() // body is only drained
 	}
 
 	return io.ReadAll(rb)

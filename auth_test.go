@@ -27,7 +27,7 @@ func captureStdout(t *testing.T, fn func()) string {
 	os.Stdout = w
 	defer func() { os.Stdout = old }()
 	fn()
-	w.Close()
+	mockNoErr(t, w.Close())
 	out, _ := io.ReadAll(r)
 	return string(out)
 }
@@ -74,7 +74,7 @@ func TestGetTokenAuthInfo(t *testing.T) {
 }
 
 func TestAuthTierString(t *testing.T) {
-	var _ koios.AuthTier = koios.AuthTierPublic
+	var _ = koios.AuthTierPublic
 	var _ koios.AuthTier = koios.AutTierFree //nolint:staticcheck // deprecated alias
 	for tier, want := range map[koios.AuthTier]string{
 		koios.AuthTierPublic:  "public",

@@ -324,7 +324,7 @@ func (t Timestamp) MarshalJSON() ([]byte, error) {
 	if t.IsZero() {
 		return []byte("null"), nil
 	}
-	return []byte(strconv.FormatInt(t.Time.Unix(), 10)), nil
+	return []byte(strconv.FormatInt(t.Unix(), 10)), nil
 }
 
 func (b BlockNo) String() string {
