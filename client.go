@@ -244,7 +244,7 @@ func (c *Client) requestWithStats(req *http.Request, res *Response, requestsToda
 		),
 	)
 	res.Stats.ReqStartedAt = time.Now().UTC()
-	rsp, err := c.client.Transport.RoundTrip(req)
+	rsp, err := c.client.Do(req)
 
 	if err != nil {
 		res.applyError(nil, err)
