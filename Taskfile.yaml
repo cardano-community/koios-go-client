@@ -8,9 +8,9 @@ tasks:
 
   build-snapshot:
     desc: |
-      Build snapshot binaries to ./cmd/koios-rest/dist.
+      Build a snapshot release locally into ./dist.
     cmds:
-      - goreleaser release --snapshot --rm-dist
+      - goreleaser release --snapshot --clean
 
   cover:
     deps: [test]
