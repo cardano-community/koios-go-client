@@ -3,7 +3,7 @@ module github.com/cardano-community/koios-go-client/v5 // imports as package "ko
 go 1.27.5
 
 require (
-	github.com/shopspring/decimal v1.3.1
-	golang.org/x/text v0.14.0
-	golang.org/x/time v0.5.0
+	github.com/shopspring/decimal v1.6.0
+	golang.org/x/text v0.45.0
+	golang.org/x/time v0.16.0
 )
