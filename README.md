@@ -12,6 +12,8 @@
 
 [![PkgGoDev](https://pkg.go.dev/badge/github.com/cardano-community/koios-go-client/v5)](https://pkg.go.dev/github.com/cardano-community/koios-go-client/v5)
 
+**Requirements:** Go 1.27.5 or newer.
+
 ```shell
 go get github.com/cardano-community/koios-go-client/v5
 ```
@@ -186,6 +188,8 @@ func main() {
 v5 follows the Koios API v1.4.2 specification. Update the import path to
 `github.com/cardano-community/koios-go-client/v5` and review the following
 breaking changes.
+
+v5 requires Go 1.27.5 or newer.
 
 **Removed**
 
