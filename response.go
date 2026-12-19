@@ -191,14 +191,14 @@ func (r *Response) applyError(body []byte, err error) {
 }
 
 func (r *Response) ready() {
+	if r.Error != nil && len(r.Error.Code) == 0 {
+		r.Error.Code = ErrorCodeFromInt(r.StatusCode)
+	}
 	if r.Stats == nil {
 		return
 	}
 	r.Stats.ReqDur = time.Since(r.Stats.ReqStartedAt)
 	r.Stats.ReqDurStr = fmt.Sprint(r.Stats.ReqDur)
-	if r.Error != nil && len(r.Error.Code) == 0 {
-		r.Error.Code = ErrorCodeFromInt(r.StatusCode)
-	}
 }
 
 func (r *Response) applyRsp(rsp *http.Response) {

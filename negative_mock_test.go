@@ -177,3 +177,31 @@ func TestMockGetPoolInfoEmpty(t *testing.T) {
 	testutils.ErrorIs(t, err, koios.ErrNoData)
 	testutils.Assert(t, res.Data == nil, "expected nil data")
 }
+
+func TestMockErrorCodeDefaultsToStatusWithoutStats(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "text/html")
+		w.WriteHeader(http.StatusBadGateway)
+		_, _ = w.Write([]byte("<html>Bad Gateway</html>"))
+	}))
+	t.Cleanup(srv.Close)
+	u, err := url.Parse(srv.URL)
+	mockNoErr(t, err)
+	port, err := strconv.ParseUint(u.Port(), 10, 16)
+	mockNoErr(t, err)
+
+	for _, stats := range []bool{false, true} {
+		opts := []koios.Option{koios.Host(u.Hostname()), koios.Port(uint16(port)), koios.Scheme("http")}
+		if stats {
+			opts = append(opts, koios.EnableRequestsStats(true))
+		}
+		client, err := koios.New(opts...)
+		mockNoErr(t, err)
+		res, err := client.GetTip(context.Background(), nil)
+		testutils.Assert(t, err != nil, "expected error")
+		if !testutils.Assert(t, res != nil && res.Error != nil, "stats=%v: no response error", stats) {
+			continue
+		}
+		testutils.Equal(t, "502", res.Error.Code, "error code, stats="+strconv.FormatBool(stats))
+	}
+}
