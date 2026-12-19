@@ -16,11 +16,11 @@ import (
 	"fmt"
 	"net/http"
 	"runtime"
+	"runtime/debug"
 	"strconv"
 	"strings"
 	"time"
 
-	"github.com/happy-sdk/happy/pkg/version"
 	"github.com/shopspring/decimal"
 	"golang.org/x/text/cases"
 	"golang.org/x/text/language"
@@ -197,7 +197,7 @@ func New(opts ...Option) (*Client, error) {
 	c.commonHeaders.Set(
 		"User-Agent",
 		fmt.Sprintf(
-			"go-koios/%s (%s %s) %s/%s https://github.com/cardano-community/go-koios",
+			"go-koios/%s (%s %s) %s/%s https://github.com/cardano-community/koios-go-client",
 			Version(),
 			cases.Title(language.English).String(runtime.GOOS),
 			runtime.GOARCH,
@@ -238,11 +238,34 @@ func Version() string {
 	return libraryVersion
 }
 
-var libraryVersion string
+var libraryVersion = moduleVersion()
 
-func init() {
-	v := version.Current()
-	libraryVersion = v.String()
+const (
+	modulePrefix = "github.com/cardano-community/koios-go-client"
+	devVersion   = "v0.0.0-devel"
+)
+
+// moduleVersion resolves the version of this module from the build info of
+// the running binary. When the library is the main module (tests, local
+// builds) or no usable version is recorded, a dev version is returned.
+func moduleVersion() string {
+	bi, ok := debug.ReadBuildInfo()
+	if !ok {
+		return devVersion
+	}
+	for _, dep := range bi.Deps {
+		if dep.Path != modulePrefix && !strings.HasPrefix(dep.Path, modulePrefix+"/v") {
+			continue
+		}
+		if dep.Replace != nil && dep.Replace.Version != "" {
+			return dep.Replace.Version
+		}
+		if dep.Version != "" && dep.Version != "(devel)" {
+			return dep.Version
+		}
+		return devVersion
+	}
+	return devVersion
 }
 
 // String returns PaymentCredential as string.
