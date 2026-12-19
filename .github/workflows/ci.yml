@@ -24,7 +24,8 @@ jobs:
           go-version: '1.27.5'
           cache: false
       - name: golangci-lint
-        uses: golangci/golangci-lint-action@v9
+        # pinned to v10.0.0 until the floating v10 tag exists; switch to @v10 then
+        uses: golangci/golangci-lint-action@v10.0.0
         with:
           version: 'latest'
   codeql:
