@@ -125,7 +125,9 @@ func TestMockGetTxCbor(t *testing.T) {
 	mockExpect(t, capture, "POST", "/tx_cbor", nil, `{"_tx_hashes": ["`+string(mockTxHash)+`"]}`)
 	mockLen(t, "data", res.Data, 1)
 	testutils.Equal(t, "84a40081825820", res.Data[0].Cbor, "cbor")
-	testutils.Equal(t, false, res.Data[0].ValidContract, "valid_contract")
+	if testutils.NotNil(t, res.Data[0].ValidContract, "valid_contract must be set") {
+		testutils.Equal(t, false, *res.Data[0].ValidContract, "valid_contract")
+	}
 	testutils.Equal(t, uint64(1794506), res.Data[0].BlockHeight, "block_height")
 
 	_, err = client.GetTxCbor(context.Background(), nil, nil)
@@ -187,4 +189,17 @@ func TestMockGetTxStatus(t *testing.T) {
 	}
 	testutils.Equal(t, uint64(17), *res.Data[0].Confirmations, "confirmations")
 	testutils.Nil(t, res.Data[1].Confirmations, "confirmations must be nil")
+}
+
+func TestMockGetTxCborWithoutValidContract(t *testing.T) {
+	client, _ := mockClientRaw(t, `[{
+		"tx_hash": "f144a8264acf4bdfe2e1241170969c930d64ab6b0996a4a45237b623f1dd670e",
+		"block_hash": "2fa5178c5be950c7f40d6c74efe9b3dd12c4836dc3f3dd052cd1c2a12edd477f",
+		"block_height": 1794506, "epoch_no": 117, "absolute_slot": 49073930,
+		"tx_timestamp": 1704757130, "cbor": "84a40081825820"
+	}]`)
+	res, err := client.GetTxCbor(context.Background(), []koios.TxHash{mockTxHash}, nil)
+	mockNoErr(t, err)
+	mockLen(t, "data", res.Data, 1)
+	testutils.Nil(t, res.Data[0].ValidContract, "valid_contract must be nil when the server omits it")
 }

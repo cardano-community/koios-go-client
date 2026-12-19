@@ -45,7 +45,9 @@ func TestMockGetBlockTxCbor(t *testing.T) {
 	testutils.Equal(t, koios.Slot(49073930), res.Data[0].AbsoluteSlot, "absolute_slot")
 	testutils.Equal(t, int64(1704757130), res.Data[0].TxTimestamp.Unix(), "tx_timestamp")
 	testutils.Equal(t, "84a40081825820", res.Data[0].Cbor, "cbor")
-	testutils.Equal(t, true, res.Data[0].ValidContract, "valid_contract")
+	if testutils.NotNil(t, res.Data[0].ValidContract, "valid_contract must be set") {
+		testutils.Equal(t, true, *res.Data[0].ValidContract, "valid_contract")
+	}
 
 	_, err = client.GetBlockTxCbor(context.Background(), nil, nil)
 	testutils.ErrorIs(t, err, koios.ErrNoBlockHash)

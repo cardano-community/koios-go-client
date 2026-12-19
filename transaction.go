@@ -168,7 +168,8 @@ type (
 		// Cbor is the CBOR encoded raw transaction (hex).
 		Cbor string `json:"cbor"`
 		// ValidContract is false when the transaction contains a failed contract.
-		ValidContract bool `json:"valid_contract"`
+		// It is nil when the server does not report it (API before v1.4.3).
+		ValidContract *bool `json:"valid_contract"`
 	}
 
 	// TxByMetalabel is a transaction carrying a metadata label as returned

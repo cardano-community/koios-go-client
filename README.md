@@ -225,6 +225,8 @@ breaking changes.
 - `TxInfo.InvalidBefore` and `InvalidAfter` are `*Slot`; `Slot` decodes quoted numbers.
 - `TxInfo.NativeScripts` is `[]TxNativeScript`; `PlutusContract` carries the spent input,
   redeemer and datum. `TxStatus.Confirmations` is `*uint64`.
+- `TxCbor.ValidContract` is a `*bool`: nil means the server did not send `valid_contract`
+  (Koios API before v1.4.3), which is no longer read as a failed contract.
 - `Genesis.AlonzoGenesis` is a `string` holding a JSON document.
 - `EpochParams`: `MaxTxExMem`, `MaxTxExSteps`, `MaxBlockExMem`, `MaxBlockExSteps` and
   `MaxValSize` are `int64`; governance parameters were added.
