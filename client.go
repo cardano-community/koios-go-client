@@ -173,6 +173,11 @@ func (c *Client) request(
 	}
 
 	if ctx.Err() != nil {
+		if rsp != nil && rsp.Body != nil {
+			// Drain and close so the connection goes back to the pool.
+			_, _ = io.Copy(io.Discard, rsp.Body)
+			_ = rsp.Body.Close()
+		}
 		return nil, ctx.Err()
 	}
 	if eqerr != nil {
