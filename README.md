@@ -279,8 +279,24 @@ v5 requires Go 1.27.5 or newer.
   `HTTPClient` works on a copy, so the `http.Client` you pass in is no longer modified.
 - Responses with `Content-Encoding: deflate` are decoded as zlib (falling back to raw flate),
   and error responses are returned with the body already decoded and `Content-Encoding` removed.
+- `Port(0)` returns `ErrInvalidPort`. Every other port is applied (ports below 80 used to be
+  ignored), and the port is omitted from the URL only when it is the default of the scheme
+  (80 for `http`, 443 for `https`); the result no longer depends on the order of the `Host`,
+  `Port` and `Scheme` options.
+- `GetPoolUpdates` with a non-empty pool id that is not valid returns `ErrInvalidPoolID` and
+  sends nothing (it used to drop the filter and list the updates of all pools). An empty
+  pool id still lists all pools.
+- `DatumHash` and `BlockHash` marshal as valid JSON strings (special characters are escaped);
+  an empty value is still `null`. `DatumHash.MarshalJSON` has a value receiver.
+- `Response.Error.Code` is set from the HTTP status for every error, not only when
+  `EnableRequestsStats` is on.
+- When the context is canceled, the response body is drained and closed, so the connection
+  returns to the pool.
 
 **Added**
+
+New exported errors: `ErrInvalidPort`, `ErrInvalidPoolID` and
+`ErrInvalidPagination`; see the behavior changes above for when they are returned.
 
 New endpoints: the governance endpoints (`/drep_*`, `/committee_*`, `/proposal_*`,
 `/voter_proposal_list`, `/vote_list`, `/pool_votes`, `/pool_voting_power_history`),
