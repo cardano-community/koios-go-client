@@ -1,0 +1,5 @@
+[
+ {"snapshot": "Mark", "epoch_no": 312, "nonce": "6ab3b1b6ff2ee9bd1a8bb5c2d2c1b0a4e5a8d6a2f8c9e3a1b7d4c5e6f7a8b9c0", "pool_stake": "64328627680963", "active_stake": "5001234567890123"},
+ {"snapshot": "Set", "epoch_no": 311, "nonce": "1f2e3d4c5b6a79880f1e2d3c4b5a69788796a5b4c3d2e1f00f1e2d3c4b5a6978", "pool_stake": "64228627680963", "active_stake": "5000234567890123"},
+ {"snapshot": "Go", "epoch_no": 310, "nonce": "", "pool_stake": "64128627680963", "active_stake": "4999234567890123"}
+]

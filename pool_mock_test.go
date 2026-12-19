@@ -173,3 +173,60 @@ func TestMockGetPoolCalidusKeys(t *testing.T) {
 	testutils.Equal(t, "19029a324512", k.Bytes, "bytes")
 	testutils.Equal(t, uint64(1794506), k.BlockHeight, "block_height")
 }
+
+func TestMockGetPoolStakeSnapshot(t *testing.T) {
+	client, capture := mockClient(t, "pool_stake_snapshot")
+	res, err := client.GetPoolStakeSnapshot(context.Background(), mockPool, nil)
+	mockNoErr(t, err)
+	mockExpect(t, capture, "GET", "/pool_stake_snapshot", map[string]string{"_pool_bech32": string(mockPool)}, "")
+	mockLen(t, "data", res.Data, 3)
+	testutils.Equal(t, "Mark", res.Data[0].Snapshot, "snapshot")
+	testutils.Equal(t, koios.EpochNo(312), res.Data[0].EpochNo, "epoch_no")
+	testutils.Equal(t, "64328627680963", res.Data[0].PoolStake.String(), "pool_stake")
+	testutils.Equal(t, "5001234567890123", res.Data[0].ActiveStake.String(), "active_stake")
+}
+
+func TestMockGetPoolDelegators(t *testing.T) {
+	client, capture := mockClient(t, "pool_delegators")
+	res, err := client.GetPoolDelegators(context.Background(), mockPool, nil)
+	mockNoErr(t, err)
+	mockExpect(t, capture, "GET", "/pool_delegators", map[string]string{"_pool_bech32": string(mockPool)}, "")
+	mockLen(t, "data", res.Data, 1)
+	testutils.Equal(t, mockStake, res.Data[0].StakeAddress, "stake_address")
+	testutils.Equal(t, "64328627680963", res.Data[0].Amount.String(), "amount")
+	testutils.Equal(t, koios.EpochNo(310), res.Data[0].ActiveEpochNo, "active_epoch_no")
+	testutils.Equal(t, koios.TxHash("f144a8264acf4bdfe2e1241170969c930d64ab6b0996a4a45237b623f1dd670e"), res.Data[0].LatestDelegationTxHash, "latest_delegation_tx_hash")
+}
+
+func TestMockGetPoolDelegatorsHistory(t *testing.T) {
+	client, capture := mockClient(t, "pool_delegators_history")
+	res, err := client.GetPoolDelegatorsHistory(context.Background(), mockPool, 312, nil)
+	mockNoErr(t, err)
+	mockExpect(t, capture, "GET", "/pool_delegators_history", map[string]string{"_pool_bech32": string(mockPool), "_epoch_no": "312"}, "")
+	mockLen(t, "data", res.Data, 1)
+	testutils.Equal(t, mockStake, res.Data[0].StakeAddress, "stake_address")
+	testutils.Equal(t, "64328627680963", res.Data[0].Amount.String(), "amount")
+	testutils.Equal(t, koios.EpochNo(312), res.Data[0].EpochNo, "epoch_no")
+
+	client, capture = mockClient(t, "pool_delegators_history")
+	_, err = client.GetPoolDelegatorsHistory(context.Background(), mockPool, 0, nil)
+	mockNoErr(t, err)
+	mockExpect(t, capture, "GET", "/pool_delegators_history", map[string]string{"_pool_bech32": string(mockPool)}, "")
+}
+
+func TestMockGetPoolBlocks(t *testing.T) {
+	client, capture := mockClient(t, "pool_blocks")
+	res, err := client.GetPoolBlocks(context.Background(), mockPool, 312, nil)
+	mockNoErr(t, err)
+	mockExpect(t, capture, "GET", "/pool_blocks", map[string]string{"_pool_bech32": string(mockPool), "_epoch_no": "312"}, "")
+	mockLen(t, "data", res.Data, 1)
+	testutils.Equal(t, koios.BlockHash("fb9087c9f1408a7bbd7b022fd294ab565fec8dd3a8ef091567482722a1fa4e30"), res.Data[0].BlockHash, "block_hash")
+	testutils.Equal(t, uint64(123456), res.Data[0].BlockHeight, "block_height")
+	testutils.Equal(t, koios.EpochNo(312), res.Data[0].EpochNo, "epoch_no")
+	testutils.Equal(t, false, res.Data[0].BlockTime.IsZero(), "block_time set")
+
+	client, capture = mockClient(t, "pool_blocks")
+	_, err = client.GetPoolBlocks(context.Background(), mockPool, 0, nil)
+	mockNoErr(t, err)
+	mockExpect(t, capture, "GET", "/pool_blocks", map[string]string{"_pool_bech32": string(mockPool)}, "")
+}
