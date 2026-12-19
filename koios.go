@@ -68,6 +68,7 @@ var (
 	ErrNoAddressesProvided      = errors.New("atleast one address required")
 	ErrNoCredentialsProvided    = errors.New("atleast one payment credential required")
 	ErrNoPoolID                 = errors.New("missing pool id")
+	ErrInvalidPoolID            = errors.New("invalid pool id")
 	ErrNoPolicyID               = errors.New("missing policy id")
 	ErrResponse                 = errors.New("response error")
 	ErrSchema                   = errors.New("scheme must be http or https")

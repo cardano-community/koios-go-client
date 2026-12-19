@@ -230,3 +230,19 @@ func TestMockGetPoolBlocks(t *testing.T) {
 	mockNoErr(t, err)
 	mockExpect(t, capture, "GET", "/pool_blocks", map[string]string{"_pool_bech32": string(mockPool)}, "")
 }
+
+func TestMockGetPoolUpdatesPoolID(t *testing.T) {
+	// empty id: documented, unfiltered query.
+	client, capture := mockClient(t, "pool_updates")
+	_, err := client.GetPoolUpdates(context.Background(), "", nil)
+	mockNoErr(t, err)
+	mockExpect(t, capture, "GET", "/pool_updates", nil, "")
+
+	// non-empty invalid ids must not widen the query.
+	for _, pid := range []koios.PoolID{"pool1typo", mockPool + " ", mockPool[:55]} {
+		client, capture = mockClient(t, "pool_updates")
+		_, err = client.GetPoolUpdates(context.Background(), pid, nil)
+		testutils.ErrorIs(t, err, koios.ErrInvalidPoolID, string(pid))
+		testutils.Equal(t, "", capture.Method, "no request should be sent, got %s %s", capture.Method, capture.Path)
+	}
+}

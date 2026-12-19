@@ -599,14 +599,20 @@ func (c *Client) GetPoolBlocks(
 	return
 }
 
-// GetPoolUpdates returns all pool updates for all pools or
-// only updates for specific pool if specified.
+// GetPoolUpdates returns all pool updates for all pools if pid is empty,
+// or only updates for the given pool. A non-empty pid that is not a valid
+// pool id results in ErrInvalidPoolID and no request is sent.
 func (c *Client) GetPoolUpdates(
 	ctx context.Context,
 	pid PoolID,
 	opts *RequestOptions,
 ) (res *PoolUpdatesResponse, err error) {
 	res = &PoolUpdatesResponse{}
+	if len(pid) > 0 && !pid.Valid() {
+		err = ErrInvalidPoolID
+		res.applyError(nil, err)
+		return
+	}
 
 	if opts == nil {
 		opts = c.NewRequestOptions()
