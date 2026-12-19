@@ -202,8 +202,8 @@ breaking changes.
 - `GetTxInfo(ctx, txs, flags *TxInfoFlags, opts)` selects the optional sections of the
   result (`_inputs`, `_metadata`, `_assets`, `_withdrawals`, `_certs`, `_scripts`,
   `_bytecode`, `_governance`). A nil `flags` requests none of them.
-- The optional epoch of `GetAccountRewardHistory` and `GetPoolInvalidDelegators` is a `*EpochNo`;
-  nil omits it.
+- The optional epoch of `GetAccountRewards`, `GetAccountRewardHistory` and `GetPoolInvalidDelegators` is a `*EpochNo`;
+  nil omits it, so epoch 0 can be requested.
 - `GetAssets(ctx, policy, name, opts)` takes the `_asset_policy` and `_asset_name` filters.
 - `GetAssetInfo` and `GetAssetUTxOs` accept assets with an empty name; `GetAssetAddresses`,
   `GetAssetSummary` and `GetAssetNftAddress` omit `_asset_name` when the name is empty.

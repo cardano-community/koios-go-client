@@ -129,3 +129,18 @@ func TestMockGetAccountStakeHistory(t *testing.T) {
 	testutils.Equal(t, koios.EpochNo(301), res.Data[0].EpochNo, "epoch_no")
 	testutils.Equal(t, "682334162", res.Data[0].ActiveStake.String(), "active_stake")
 }
+
+func TestMockGetAccountRewards(t *testing.T) {
+	client, capture := mockClientRaw(t, `[]`)
+	_, err := client.GetAccountRewards(context.Background(), []koios.Address{mockStake}, mockEpochPtr(0), nil)
+	mockNoErr(t, err)
+	mockExpect(t, capture, "POST", "/account_rewards", nil,
+		`{"_stake_addresses": ["`+string(mockStake)+`"], "_epoch_no": 0}`)
+}
+
+func TestMockGetAccountRewardsAllEpochs(t *testing.T) {
+	client, capture := mockClientRaw(t, `[]`)
+	_, err := client.GetAccountRewards(context.Background(), []koios.Address{mockStake}, nil, nil)
+	mockNoErr(t, err)
+	mockExpect(t, capture, "POST", "/account_rewards", nil, `{"_stake_addresses": ["`+string(mockStake)+`"]}`)
+}

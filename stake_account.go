@@ -290,11 +290,11 @@ func (c *Client) GetAccountInfoCached(
 }
 
 // GetAccountRewards retruns the full rewards history (including MIR)
-// for a stake address, or certain epoch if specified.
+// for a stake address, or a certain epoch if epoch is not nil.
 func (c *Client) GetAccountRewards(
 	ctx context.Context,
 	accs []Address,
-	epoch EpochNo,
+	epoch *EpochNo,
 	opts *RequestOptions,
 ) (res *AccountsRewardsResponse, err error) {
 	res = &AccountsRewardsResponse{}
@@ -303,11 +303,7 @@ func (c *Client) GetAccountRewards(
 		res.applyError(nil, err)
 		return
 	}
-	var epochNo *EpochNo
-	if epoch > 0 {
-		epochNo = &epoch
-	}
-	rsp, err := c.request(ctx, &res.Response, "POST", "/account_rewards", stakeAddressesPL(accs, epochNo, nil), opts)
+	rsp, err := c.request(ctx, &res.Response, "POST", "/account_rewards", stakeAddressesPL(accs, epoch, nil), opts)
 	if err != nil {
 		return
 	}
