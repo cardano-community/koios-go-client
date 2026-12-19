@@ -70,6 +70,7 @@ var (
 	ErrNoPolicyID               = errors.New("missing policy id")
 	ErrResponse                 = errors.New("response error")
 	ErrSchema                   = errors.New("scheme must be http or https")
+	ErrInvalidPagination        = errors.New("page and page size must be at least 1")
 	ErrReqOptsAlreadyUsed       = errors.New("request options can only be used once")
 	ErrUnexpectedResponseField  = errors.New("unexpected response field")
 	ErrUTxOInputAlreadyUsed     = errors.New("UTxO already used")

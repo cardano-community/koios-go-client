@@ -83,11 +83,14 @@ func (ro *RequestOptions) Clone() *RequestOptions {
 }
 
 // SetPageSize for request modifies range header to satisfy requested page size.
+// Pages are 1-based; a size of 0 makes the request fail with ErrInvalidPagination.
 func (ro *RequestOptions) SetPageSize(size uint) {
 	ro.pageSize = size
 }
 
 // SetCurrentPage modifies range header of the request to satisfy current page requested.
+// Pages are 1-based; page 0 makes the request fail with ErrInvalidPagination
+// and nothing is sent.
 func (ro *RequestOptions) SetCurrentPage(page uint) {
 	ro.page = page
 }
@@ -101,6 +104,9 @@ func (ro *RequestOptions) SetRequestsToday(n uint) {
 func (ro *RequestOptions) lock() error {
 	if ro.locked {
 		return ErrReqOptsAlreadyUsed
+	}
+	if ro.page == 0 || ro.pageSize == 0 {
+		return ErrInvalidPagination
 	}
 	ro.locked = true
 	if ro.pageSize != PageSize || ro.page != 1 {
